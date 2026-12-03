@@ -62,6 +62,18 @@
   .tb-stepper button:hover{background:var(--tint-cyan);border-color:var(--cyan)}
   .tb-stepper button:disabled{opacity:.4;cursor:not-allowed}
   .tb-stepper .tb-count{min-width:22px;text-align:center;font-weight:800;font-size:16px;color:var(--ink)}
+  /* Add-ons im Kauf (02.12.2026) */
+  .tb-addons-head{font-size:15px;font-weight:800;color:var(--ink);margin:0 0 4px}
+  .tb-addons-sub{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+  .tb-addons{display:flex;flex-direction:column;gap:10px}
+  .tb-addon{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--border);
+    border-radius:var(--radius-sm);background:var(--bg-soft);cursor:pointer}
+  .tb-addon.on{border-color:var(--cyan);background:var(--tint-cyan)}
+  .tb-addon.aus{opacity:.5;cursor:not-allowed}
+  .tb-addon b{display:block;font-size:14.5px;color:var(--ink)}
+  .tb-addon span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .tb-addon .tb-price-each{color:var(--navy);font-weight:700;font-size:12px;margin-top:3px}
+  .tb-addon input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;accent-color:var(--navy)}
   .tb-check{display:flex;align-items:flex-start;gap:10px;margin-top:20px;font-size:13.5px;color:var(--muted);cursor:pointer}
   .tb-check input{margin-top:2px}
   .tb-summary{background:var(--tint-cyan);border-radius:var(--radius-sm);padding:26px;text-align:center;position:sticky;top:118px}
@@ -389,13 +401,13 @@
       <div>
         <div class="tb-head">
           <h3>Baut euren Team-Plan</h3>
-          <p>Drei kurze Schritte: Seats wählen, Zusatzwünsche angeben, Kontakt hinterlassen. Der Preis passt sich rechts im Verlauf live an. Am Ende schickt ihr die Anfrage ab, und wir richten den Plan persönlich für euch ein.</p>
+          <p>Drei kurze Schritte: Seats wählen, Add-ons dazunehmen, Kontakt angeben. Der Preis passt sich rechts live an. Danach direkt buchen und bezahlen – oder erst eine Anfrage schicken.</p>
         </div>
 
         <div class="tb-progress" aria-hidden="true">
           <div class="tb-pstep on" data-pstep="1"><span class="tb-pnum">1</span><span class="tb-plabel">Seats</span></div>
           <div class="tb-pline"></div>
-          <div class="tb-pstep" data-pstep="2"><span class="tb-pnum">2</span><span class="tb-plabel">Zusatzwünsche</span></div>
+          <div class="tb-pstep" data-pstep="2"><span class="tb-pnum">2</span><span class="tb-plabel">Add-ons</span></div>
           <div class="tb-pline"></div>
           <div class="tb-pstep" data-pstep="3"><span class="tb-pnum">3</span><span class="tb-plabel">Kontakt</span></div>
         </div>
@@ -438,6 +450,11 @@
 
         <!-- Schritt 2: Zusatzwünsche -->
         <div class="tb-panel" data-step="2" hidden>
+          <div id="tbAddonsBox" hidden>
+            <p class="tb-addons-head">Add-ons dazubuchen (optional)</p>
+            <p class="tb-addons-sub">Gelten für das ganze Team, monatlich kündbar. Ohne Mengenrabatt, netto.</p>
+            <div class="tb-addons" id="tbAddons"></div>
+          </div>
           <label class="tb-check"><input type="checkbox" id="tbSso"> Wir brauchen Single-Sign-On (SAML) und/oder einen dedizierten Ansprechpartner</label>
           <div class="tb-notes">
             <label for="tbNotes">Sonstige Wünsche (optional)</label>
@@ -737,6 +754,60 @@
   }).catch(function(){});
   function eur(n){ return (Math.round(n*100)/100).toLocaleString('de-DE', {minimumFractionDigits: (Math.round(n*100) % 100) ? 2 : 0, maximumFractionDigits: 2}); }
 
+  // ── Add-ons im Kauf (02.12.2026) ─────────────────────────────────────────
+  // Katalog aus der Datenbank (website-team-checkout GET): nur, was auch im Marketplace kaufbar ist.
+  // Preis je Add-on: Listenpreis, kein Mengenrabatt; bei jährlicher Zahlung der Jahrespreis ÷ 12.
+  var addons = [], addonWahl = {};
+  var addonsBox = document.getElementById('tbAddonsBox'), addonsEl = document.getElementById('tbAddons');
+  function addonMonat(a, mode){ return (mode === 'yr' ? a.preis_jahr_cent / 12 : a.preis_monat_cent) / 100; }
+  function addonSumme(mode){ return addons.reduce(function(t, a){ return t + (addonWahl[a.slug] || 0) * addonMonat(a, mode); }, 0); }
+  function addonGesperrt(a){ return a.setzt_voraus && !addonWahl[a.setzt_voraus]; }
+  function addonSetzen(slug, menge){
+    if(menge > 0) addonWahl[slug] = menge; else delete addonWahl[slug];
+    addons.forEach(function(a){ if(addonGesperrt(a)) delete addonWahl[a.slug]; });   // Abhängiges fällt mit weg
+    renderAddons(); recalc();
+  }
+  function renderAddons(){
+    if(!addonsEl) return;
+    var mode = currentBillingMode();
+    addonsEl.innerHTML = '';
+    addons.forEach(function(a){
+      var menge = addonWahl[a.slug] || 0, gesperrt = addonGesperrt(a);
+      var row = document.createElement('div');
+      row.className = 'tb-addon' + (menge ? ' on' : '') + (gesperrt ? ' aus' : '');
+      var preis = eur(addonMonat(a, mode)) + ' € / Monat' + (mode === 'yr' ? ', jährl.' : '') + (a.mit_menge ? ' je Stück' : '');
+      var voraus = gesperrt ? (addons.find(function(x){ return x.slug === a.setzt_voraus; }) || {}).name : null;
+      row.innerHTML = '<div><b></b><span class="tb-desc"></span><span class="tb-price-each"></span></div>';
+      row.querySelector('b').textContent = a.name;
+      row.querySelector('.tb-desc').textContent = voraus ? ('Nur zusammen mit „' + voraus + '“') : (a.beschreibung || '');
+      row.querySelector('.tb-price-each').textContent = preis;
+      if(a.mit_menge){
+        var st = document.createElement('div'); st.className = 'tb-stepper';
+        st.innerHTML = '<button type="button" aria-label="Weniger">−</button><span class="tb-count" aria-live="polite"></span><button type="button" aria-label="Mehr">+</button>';
+        st.querySelector('.tb-count').textContent = menge;
+        var b = st.querySelectorAll('button');
+        b[0].disabled = menge === 0 || gesperrt; b[1].disabled = gesperrt || menge >= 20;
+        b[0].addEventListener('click', function(e){ e.stopPropagation(); addonSetzen(a.slug, menge - 1); });
+        b[1].addEventListener('click', function(e){ e.stopPropagation(); addonSetzen(a.slug, menge + 1); });
+        row.appendChild(st);
+      } else {
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!menge; cb.disabled = gesperrt;
+        cb.setAttribute('aria-label', a.name + ' dazubuchen');
+        cb.addEventListener('click', function(e){ e.stopPropagation(); });
+        cb.addEventListener('change', function(){ addonSetzen(a.slug, cb.checked ? 1 : 0); });
+        row.appendChild(cb);
+        row.addEventListener('click', function(){ if(!gesperrt) addonSetzen(a.slug, menge ? 0 : 1); });
+      }
+      addonsEl.appendChild(row);
+    });
+    if(addonsBox) addonsBox.hidden = addons.length === 0;
+  }
+  fetch(SB_URL + '/functions/v1/website-team-checkout?addons=1', {headers:{apikey:SB_ANON, Authorization:'Bearer ' + SB_ANON}})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){ if(j && Array.isArray(j.addons)){ addons = j.addons; renderAddons(); recalc(); } })
+    .catch(function(){});
+  function addonsFuerBuchung(){ return Object.keys(addonWahl).map(function(slug){ return {slug: slug, menge: addonWahl[slug]}; }); }
+
   function currentBillingMode(){
     var on = billSeg.querySelector('span.on[data-p]');
     return on ? on.getAttribute('data-p') : 'mo';
@@ -750,6 +821,15 @@
       if(counts[type] > 0){
         var li = document.createElement('li');
         li.innerHTML = '<span>' + labels[type] + '-Seat</span><b>' + counts[type] + '×</b>';
+        selectionListEl.appendChild(li);
+      }
+    });
+    addons.forEach(function(a){
+      if(addonWahl[a.slug]){
+        var li = document.createElement('li');
+        li.innerHTML = '<span></span><b></b>';
+        li.querySelector('span').textContent = a.name;
+        li.querySelector('b').textContent = addonWahl[a.slug] + '×';
         selectionListEl.appendChild(li);
       }
     });
@@ -796,10 +876,11 @@
     var discounted = raw * (1 - discount);
     var mode = currentBillingMode();
     var jahr = jahrMonat() * (1 - discount);   // Σ Seats × glatter Jahrespreis, danach Mengenrabatt (wie team_preis_berechnen)
-    var displayed = eur(mode === 'yr' ? jahr : discounted);
+    var addMo = addonSumme('mo'), addYr = addonSumme('yr');   // Add-ons ohne Mengenrabatt
+    var displayed = eur(mode === 'yr' ? jahr + addYr : discounted + addMo);
 
-    amtEl.setAttribute('data-mo', discounted.toFixed(2));
-    amtEl.setAttribute('data-yr', jahr.toFixed(2));
+    amtEl.setAttribute('data-mo', (discounted + addMo).toFixed(2));
+    amtEl.setAttribute('data-yr', (jahr + addYr).toFixed(2));
     amtEl.textContent = displayed;
 
     rows.forEach(function(row){
@@ -839,6 +920,7 @@
     lines.push('Listenpreis vor Rabatt: ' + Math.round(raw) + ' €/Monat');
     lines.push('Mengenrabatt: ' + (discount > 0 ? ('−' + Math.round(discount*100) + ' %') : 'keiner (ab 2 Seats)'));
     lines.push('Geschätzter Preis: ' + eur(mode === 'yr' ? jahrMonat()*(1 - discount) : discounted) + ' €/Monat (netto, ' + (mode === 'yr' ? 'jährliche Zahlung' : 'monatliche Zahlung') + ')');
+    addons.forEach(function(a){ if(addonWahl[a.slug]) lines.push('Add-on: ' + addonWahl[a.slug] + '× ' + a.name + ' (' + eur(addonMonat(a, mode)) + ' €/Monat)'); });
     lines.push('SSO / dedizierter Ansprechpartner gewünscht: ' + (ssoEl.checked ? 'Ja' : 'Nein'));
     if(notesEl && notesEl.value.trim()){
       lines.push('');
@@ -850,7 +932,7 @@
 
   ssoEl.addEventListener('change', function(){ recalc(); });
   if(notesEl) notesEl.addEventListener('input', function(){ composeMessage(); });
-  billSeg.querySelectorAll('span[data-p]').forEach(function(s){ s.addEventListener('click', function(){ setTimeout(recalc, 0); }); });
+  billSeg.querySelectorAll('span[data-p]').forEach(function(s){ s.addEventListener('click', function(){ setTimeout(function(){ renderAddons(); recalc(); }, 0); }); });
 
   if(nextEl){
     nextEl.addEventListener('click', function(){
@@ -916,7 +998,8 @@
         body: JSON.stringify({
           seats: {sales: counts.sales, marketing: counts.marketing, 'all-in': counts.allin},
           intervall: currentBillingMode() === 'yr' ? 'jahr' : 'monat',
-          firma: data.company, name: data.name, email: data.email, land: data.land, _honey: data._honey || ''
+          firma: data.company, name: data.name, email: data.email, land: data.land, _honey: data._honey || '',
+          addons: addonsFuerBuchung()
         })
       }).then(function(r){ return r.json(); }).then(function(j){
         if(j && j.ok && j.url){ if(window.lkTrack) window.lkTrack('checkout_start', {type:'team'}); ts.textContent = 'Weiter zur Zahlung …'; window.location.href = j.url; return; }

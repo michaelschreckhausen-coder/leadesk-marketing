@@ -31,7 +31,7 @@
 - [Leadesk App: CRM, Content & Leadly mobil](https://www.leadesk.de/app.html): Leadesk als App für iPhone, iPad, Mac und Vision Pro: CRM, Content-Werkstatt und Leadly, dein KI-Agent, jetzt auch mobil. Kostenlos im App Store.
 - [Chrome-Extension](https://www.leadesk.de/chrome-extension.html): Die Leadesk-Extension führt LinkedIn-Aktionen direkt in deinem Browser aus, sicher in deiner Session, kein Scraping über fremde Server.
 - [Integrationen](https://www.leadesk.de/integrationen.html): Leadesk arbeitet mit den Tools, die du schon nutzt: LinkedIn, Instagram, WhatsApp, Outlook, Stripe, sevDesk, Wix und den führenden KI-Anbietern.
-- [API-Dokumentation](https://www.leadesk.de/api-docs.html): Die Leadesk Public API v1: REST-Zugriff auf Kontakte, Unternehmen, Deals, Content und Reports, team-scoped, per API-Key oder OAuth2.
+- [Partner-API](https://www.leadesk.de/api-docs.html): Die Leadesk Partner-API v2 ist in Vorbereitung. Zugang auf Anfrage über partner@leadesk.de.
 
 ## Anwendungen
 

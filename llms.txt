@@ -14,7 +14,7 @@
 ## Produkt
 
 - [Leadesk: All-in-One-Plattform für B2B-Vertrieb & Marketing](https://www.leadesk.de/): Entwickelt für B2B-Unternehmen. Leadesk bündelt LinkedIn, Instagram, WhatsApp, E-Mail, Content und CRM in einer App. Für Vertriebsteams, Corporate-Influencer-Programme und Agenturen, mit Leadly als KI-Agent.
-- [Funktionen](https://www.leadesk.de/funktionen.html): Alle Module von Leadesk auf einen Blick: Leadly, LinkedIn, Instagram, WhatsApp, E-Mail, Content, CRM, Projekte und Reporting, in einer App. Leadesk lässt sich als Connector mit Claude verbinden (Kontakte, Deals, Aufgaben, Redaktionsplan, Postfach; Anmeldung mit dem Leadesk-Konto).
+- [Funktionen](https://www.leadesk.de/funktionen.html): Alle Module von Leadesk auf einen Blick: Leadly, LinkedIn, Instagram, WhatsApp, E-Mail, Content, CRM, Projekte und Reporting, in einer App. Eine Verbindung von Leadesk mit Claude als Connector ist derzeit für ausgewählte Teams in der Erprobung (keine allgemeine Verfügbarkeit).
 - [Leadesk in Claude](https://www.leadesk.de/claude.html): Leadesk als Connector in Claude, derzeit für ausgewählte Teams in der Erprobung (keine allgemeine Verfügbarkeit): Kontakte, Deals, Aufgaben, Redaktionsplan und Postfach direkt im KI-Assistenten, Anmeldung mit dem Leadesk-Konto, gleiche Rechte wie in der App.
 - [Leadly: Der KI-Agent](https://www.leadesk.de/leadly.html): Leadly denkt in deiner Pipeline mit, bereitet die nächsten Züge vor und wartet auf dein Go. Nichts wird abgeschickt ohne deine Freigabe.
 - [LinkedIn-Automatisierung & Sales Navigator](https://www.leadesk.de/linkedin.html): Dein LinkedIn-Vertrieb in einer App: Lead-Suche mit Sales Navigator, Cloud-Kampagnen, KI-Nachrichten, Auto-Engagement, Profil-Checker und SSI-Analyse, sicher und persönlich.

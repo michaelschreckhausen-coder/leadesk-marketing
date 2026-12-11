@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partner-API v2 (Vorschau) | Leadesk</title>
+<meta name="description" content="Vorschau der Leadesk Partner-API v2: Beiträge einplanen, LinkedIn-Automatisierung steuern, Webhooks. Zugang ab Anfang 2027 auf Anfrage über partner@leadesk.de.">
+<link rel="canonical" href="https://www.leadesk.de/api">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Leadesk">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Partner-API v2 (Vorschau) | Leadesk">
+<meta property="og:description" content="Vorschau der Leadesk Partner-API v2: Beiträge einplanen, LinkedIn-Automatisierung steuern, Webhooks. Zugang ab Anfang 2027 auf Anfrage über partner@leadesk.de.">
+<meta property="og:url" content="https://www.leadesk.de/api">
+<meta property="og:image" content="https://www.leadesk.de/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Partner-API v2 (Vorschau) | Leadesk">
+<meta name="twitter:description" content="Vorschau der Leadesk Partner-API v2: Beiträge einplanen, LinkedIn-Automatisierung steuern, Webhooks. Zugang ab Anfang 2027 auf Anfrage über partner@leadesk.de.">
+<meta name="twitter:image" content="https://www.leadesk.de/og-image.png">
+<meta name="theme-color" content="#003060">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/leadesk.css">
+<link rel="stylesheet" href="assets/leadesk-redesign.css">
+<!-- CI-Look (an app.leadesk.de angelehnt): Lexend Deca + Inter, self-hosted -->
+<link rel="preload" href="assets/fonts/lexend-deca-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/ci.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://www.leadesk.de/api#webpage",
+      "url": "https://www.leadesk.de/api",
+      "name": "Partner-API v2 (Vorschau) | Leadesk",
+      "description": "Vorschau der Leadesk Partner-API v2: Beiträge einplanen, LinkedIn-Automatisierung steuern, Webhooks. Zugang ab Anfang 2027 auf Anfrage über partner@leadesk.de.",
+      "inLanguage": "de-DE",
+      "isPartOf": {
+        "@id": "https://www.leadesk.de/#website"
+      },
+      "publisher": {
+        "@id": "https://www.leadesk.de/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Startseite",
+          "item": "https://www.leadesk.de/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Partner-API v2 (Vorschau) | Leadesk",
+          "item": "https://www.leadesk.de/api"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<!-- Vercel Web Analytics: cookielose Reichweitenmessung, siehe Datenschutz 3.2 -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+.api-note{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#fff7e0;border:1px solid #f0c24b;color:#4a3800;border-radius:14px;padding:16px 20px;margin:0 0 8px}
+.api-note strong{font-weight:700}
+.api-note .btn{margin-left:auto}
+.api-toc{position:sticky;top:72px;z-index:5;background:var(--bg,#fff);border-bottom:1px solid rgba(0,48,96,.1)}
+.api-toc ul{list-style:none;margin:0 auto;padding:10px 0;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.api-toc a{display:inline-block;white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--tint-navy,#eef3f9);color:#003060;font-size:14px;text-decoration:none}
+.api-toc a:hover,.api-toc a:focus-visible{background:#0A6FB0;color:#fff}
+.api-doc{max-width:860px;margin:0 auto;padding:24px 0 72px}
+.api-sec{scroll-margin-top:140px;padding-top:32px}
+.api-sec h2{font-size:clamp(24px,3.2vw,30px);margin:0 0 14px}
+.api-sec p,.api-sec li{line-height:1.65}
+.api-sec ul,.api-sec ol{padding-left:22px}
+.api-sec code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:#eef3f9;color:#003060;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.api-code{background:#0d2238;color:#e7f0fa;border-radius:12px;padding:16px 18px;margin:14px 0 18px;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:13.5px;line-height:1.6}
+.api-code code{background:none;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}
+.api-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 20px;border:1px solid rgba(0,48,96,.12);border-radius:12px}
+.api-tbl table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px}
+.api-tbl th,.api-tbl td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid rgba(0,48,96,.08)}
+.api-tbl th{background:#f3f7fb;font-weight:600;color:#003060}
+.api-tbl tr:last-child td{border-bottom:0}
+.api-tbl td code{white-space:nowrap}
+@media (max-width:640px){.api-toc{top:60px}.api-note .btn{margin-left:0}.api-tbl table{font-size:14px}}
+</style>
+</head>
+<body class="ci">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="3" y1="4" x2="37" y2="26">
+    <stop offset="0" stop-color="#16A8DC"/><stop offset="0.5" stop-color="#0A6FB0"/><stop offset="1" stop-color="#003060"/>
+  </linearGradient>
+</defs></svg>
+
+<header id="hdr"><div class="wrap nav">
+  <a class="logo" href="index.html" aria-label="Leadesk"><span>Lea</span><svg class="mk" width="36" height="27" viewBox="0 0 40 30" fill="none" aria-hidden="true"><rect x="2.7" y="2.7" width="34.6" height="24.6" rx="12.3" fill="none" stroke="url(#lg)" stroke-width="5.2"/><rect x="17.4" y="0.1" width="5.2" height="29.8" fill="url(#lg)"/></svg><span>esk</span></a>
+  <nav class="nav-links">
+    <div class="nav-group"><span class="nav-trigger">Lösungen <svg width="11" height="7" viewBox="0 0 11 7" fill="none" aria-hidden="true"><path d="M1 1l4.5 4L10 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="nav-menu nav-mega"><div class="nav-col"><span class="nav-lab">Vertrieb</span><a href="sales.html">Sales</a></div><div class="nav-col"><span class="nav-lab">Marketing</span><a href="marketing.html">Marketing-Teams</a><a href="corporate-influencer.html">Corporate-Influencer-Programme</a><a href="agenturen.html">Agenturen</a></div></div></div>
+    <div class="nav-group"><span class="nav-trigger">Plattform <svg width="11" height="7" viewBox="0 0 11 7" fill="none" aria-hidden="true"><path d="M1 1l4.5 4L10 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="nav-menu nav-mega nav-mega-4"><div class="nav-col"><span class="nav-lab">Kanäle</span><a href="linkedin.html">LinkedIn</a><a href="instagram.html">Instagram</a><a href="whatsapp.html">WhatsApp</a><a href="e-mail.html">E-Mail</a></div><div class="nav-col"><span class="nav-lab">Vertrieb</span><a href="crm.html">CRM</a><a href="buchungsseiten.html">Buchungsseiten</a><a href="reporting.html">Reporting</a></div><div class="nav-col"><span class="nav-lab">Content</span><a href="content.html">Content-Werkstatt</a><a href="freigabe.html">Freigabeprozess</a><a href="content.html#beitragsanalyse">Beitragsanalyse</a></div><div class="nav-col"><span class="nav-lab">KI &amp; mobil</span><a href="leadly.html">Leadly</a><a href="claude.html">Claude</a><a href="app.html">App</a></div></div></div>
+    <a href="leadly.html">Leadly</a><a href="preise.html">Preise</a><a href="services.html">Services</a>
+  </nav>
+  <div class="nav-cta"><a class="btn btn-ghost" href="https://app.leadesk.de/login">Anmelden</a><a class="btn btn-primary" href="https://app.leadesk.de/register">Kostenlos testen</a></div>
+  <button class="nav-burger" id="navBurger" type="button" aria-expanded="false" aria-controls="navOverlay" aria-label="Hauptnavigation öffnen">
+    <svg width="22" height="16" viewBox="0 0 22 16" fill="none" aria-hidden="true"><path d="M1 1h20M1 8h20M1 15h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+</div></header>
+<div class="nav-overlay" id="navOverlay">
+  <div class="wrap">
+    <nav class="nav-overlay-list">
+      <div class="nav-ov-group">
+        <span class="nav-ov-trigger">Lösungen <svg width="13" height="8" viewBox="0 0 11 7" fill="none" aria-hidden="true"><path d="M1 1l4.5 4L10 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="nav-ov-sub"><span class="nav-ov-lab">Vertrieb</span><a href="sales.html">Sales</a><span class="nav-ov-lab">Marketing</span><a href="marketing.html">Marketing-Teams</a><a href="corporate-influencer.html">Corporate-Influencer-Programme</a><a href="agenturen.html">Agenturen</a></div>
+      </div>
+      <div class="nav-ov-group">
+        <span class="nav-ov-trigger">Plattform <svg width="13" height="8" viewBox="0 0 11 7" fill="none" aria-hidden="true"><path d="M1 1l4.5 4L10 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="nav-ov-sub"><span class="nav-ov-lab">Kanäle</span><a href="linkedin.html">LinkedIn</a><a href="instagram.html">Instagram</a><a href="whatsapp.html">WhatsApp</a><a href="e-mail.html">E-Mail</a><span class="nav-ov-lab">Vertrieb</span><a href="crm.html">CRM</a><a href="buchungsseiten.html">Buchungsseiten</a><a href="reporting.html">Reporting</a><span class="nav-ov-lab">Content</span><a href="content.html">Content-Werkstatt</a><a href="freigabe.html">Freigabeprozess</a><a href="content.html#beitragsanalyse">Beitragsanalyse</a><span class="nav-ov-lab">KI &amp; mobil</span><a href="leadly.html">Leadly</a><a href="claude.html">Claude</a><a href="app.html">App</a></div>
+      </div>
+      <a href="leadly.html">Leadly</a>
+      <a href="preise.html">Preise</a>
+      <a href="services.html">Services</a>
+    </nav>
+    <div class="nav-overlay-cta">
+      <a class="btn btn-primary" href="https://app.leadesk.de/register">Kostenlos testen</a>
+      <a class="btn btn-ghost" href="https://app.leadesk.de/login">Anmelden</a>
+    </div>
+  </div>
+</div>
+
+
+<section class="page-hero dot-texture on-tint" style="background:var(--tint-navy)">
+  <div class="wrap" style="max-width:860px">
+    <div class="reveal">
+      <div class="api-note" role="note"><span><strong>Vorschau:</strong> Die Partner-API v2 ist in Vorbereitung. Zugang ab Anfang 2027 auf Anfrage über <a href="mailto:partner@leadesk.de">partner@leadesk.de</a>.</span><a class="btn btn-navy" href="mailto:partner@leadesk.de?subject=Zugang%20Partner-API%20v2">Zugang anfragen</a></div>
+      <div class="eyebrow">Partner-API · Vorschau</div>
+      <h1>Leadesk <span class="grad-text">Partner-API v2.</span></h1>
+      <p class="lead">Beiträge einplanen und LinkedIn-Automatisierungen steuern, ohne die Oberfläche zu öffnen. Diese Seite beschreibt den geplanten Umfang der Version 2.</p>
+    </div>
+  </div>
+</section>
+<nav class="api-toc" aria-label="Abschnitte dieser Seite"><div class="wrap"><ul><li><a href="#ueberblick">Überblick</a></li><li><a href="#zugang">Zugang und Schlüssel</a></li><li><a href="#konventionen">Konventionen</a></li><li><a href="#marken">Team und Marken</a></li><li><a href="#beitraege">Beiträge</a></li><li><a href="#automatisierung">Automatisierung</a></li><li><a href="#webhooks">Webhooks</a></li><li><a href="#fehlercodes">Fehlercodes</a></li></ul></div></nav>
+<main class="wrap api-doc">
+<section class="api-sec" id="ueberblick"><h2>Überblick</h2>
+<p>Mit der Leadesk Partner-API v2 planen Partner LinkedIn-Beiträge ein und steuern LinkedIn-Automatisierungen für Leadesk-Kunden, ohne die Oberfläche zu öffnen. Die API ist REST über HTTPS, spricht JSON und gilt immer für genau ein Leadesk-Team.</p>
+<p>Grundsätze:</p>
+<ul><li><strong>Leadesk führt aus.</strong> Die API legt Aufträge an. Veröffentlichen und Senden übernimmt Leadesk zum geplanten Zeitpunkt, mit denselben Prüfungen wie in der App.</li><li><strong>Nur Leadesk-Objekte.</strong> Partner arbeiten mit Marken, Beiträgen und Kampagnen. Technische Kennungen von LinkedIn oder Drittanbietern gibt die API nicht heraus.</li><li><strong>Grenzen gelten serverseitig.</strong> Tageslimits, Zeitfenster und Schutzregeln der Automatisierung setzt Leadesk durch. Ein Partner kann sie nicht überschreiben.</li><li><strong>Rechte wie in der App.</strong> Ein Schlüssel kann nur, was Tarif und Markenrechte des Teams erlauben.</li></ul>
+</section>
+<section class="api-sec" id="zugang"><h2>Zugang und Schlüssel</h2>
+<p>API-Schlüssel stellt ausschließlich das Leadesk-Team aus. Kunden und Partner können keine Schlüssel selbst erzeugen. Anfragen gehen an partner@leadesk.de.</p>
+<p>So kommt ein Partner an einen Schlüssel:</p>
+<ol><li>Der Partner nennt das Leadesk-Team, für das er arbeitet, und die benötigten Bereiche.</li><li>Der Kunde (Team-Owner) bestätigt den Zugriff schriftlich.</li><li>Leadesk stellt den Schlüssel aus und übergibt ihn einmalig über einen sicheren Kanal. Leadesk speichert nur einen Hash und kann den Schlüssel nicht erneut anzeigen.</li></ol>
+<p>Jeder Schlüssel gilt für genau ein Team, trägt feste Bereiche (Scopes), ein Ablaufdatum (höchstens 12 Monate) und ein Anfragelimit. Leadesk kann einen Schlüssel jederzeit sperren. Ein Partner mit mehreren Kunden erhält einen Schlüssel pro Kunde.</p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Scope</th><th scope="col">Erlaubt</th></tr></thead><tbody><tr><td><code>brands:read</code></td><td>Marken und Verbindungsstatus lesen</td></tr><tr><td><code>posts:read</code></td><td>Beiträge und ihren Veröffentlichungsstatus lesen</td></tr><tr><td><code>posts:write</code></td><td>Beiträge anlegen, ändern, löschen (nur Entwürfe)</td></tr><tr><td><code>posts:schedule</code></td><td>Beiträge einplanen und Einplanung zurücknehmen</td></tr><tr><td><code>automation:read</code></td><td>Kampagnen, Teilnehmer und Kennzahlen lesen</td></tr><tr><td><code>automation:control</code></td><td>Kampagnen anlegen, Kontakte zuweisen, aktivieren, pausieren, stoppen</td></tr><tr><td><code>webhooks:manage</code></td><td>Webhook-Ziele verwalten</td></tr></tbody></table></div>
+<p><strong>Anfragelimit:</strong> standardmäßig 120 Anfragen pro Minute und Schlüssel. Bei Überschreitung antwortet die API mit <code>429</code> und dem Header <code>Retry-After</code> in Sekunden.</p>
+</section>
+<section class="api-sec" id="konventionen"><h2>Konventionen</h2>
+<p><strong>Basis-URL:</strong> <code>https://api.leadesk.de/v2</code></p>
+<p><strong>Authentifizierung:</strong> jeder Aufruf trägt den Schlüssel im Header.</p>
+<pre class="api-code" tabindex="0"><code>Authorization: Bearer lk_live_…
+Content-Type: application/json</code></pre>
+<p><strong>Zeitangaben</strong> sind ISO 8601 mit Zeitzone, z. B. <code>2027-01-15T09:30:00+01:00</code>. Antworten liefern UTC (<code>…Z</code>).</p>
+<p><strong>IDs</strong> sind UUIDs von Leadesk.</p>
+<p><strong>Listen</strong> liefern höchstens 100 Einträge (Standard 25) und einen Cursor für die nächste Seite:</p>
+<pre class="api-code" tabindex="0"><code>{ "data": [ … ], "next_cursor": "eyJpZCI6Ij…" }</code></pre>
+<p>Die nächste Seite holt <code>?cursor=&lt;next_cursor&gt;</code>. Ist <code>next_cursor</code> <code>null</code>, ist die Liste zu Ende.</p>
+<p><strong>Idempotenz:</strong> schreibende Aufrufe (<code>POST</code>) nehmen den Header <code>Idempotency-Key</code> an (beliebiger String, bis 64 Zeichen). Derselbe Schlüssel innerhalb von 24 Stunden liefert dieselbe Antwort, ohne den Vorgang zu wiederholen. Für Einplanen und Aktivieren ist er dringend empfohlen.</p>
+<p><strong>Fehler</strong> haben immer dieselbe Form:</p>
+<pre class="api-code" tabindex="0"><code>{ "error": { "code": "post_not_schedulable", "message": "Der Termin liegt in der Vergangenheit.", "details": { "field": "scheduled_at" } } }</code></pre>
+<p><code>message</code> ist deutsch und für Menschen gedacht. Programme werten <code>code</code> aus (siehe Fehlercodes).</p>
+<p><strong>Versionierung:</strong> innerhalb von v2 kommen nur neue Felder und Endpunkte hinzu. Partner müssen unbekannte Felder ignorieren. Änderungen, die bestehende Integrationen brechen, erscheinen als v3 mit mindestens 6 Monaten Übergang.</p>
+</section>
+<section class="api-sec" id="marken"><h2>Team und Marken</h2>
+<p>Jeder Beitrag und jede Kampagne gehört zu einer Marke (<code>brand_id</code>). Eine Marke ist eine Personal Brand (LinkedIn-Profil) oder eine Company Brand (LinkedIn-Unternehmensseite).</p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Methode</th><th scope="col">Pfad</th><th scope="col">Scope</th><th scope="col">Zweck</th></tr></thead><tbody><tr><td>GET</td><td><code>/me</code></td><td>–</td><td>Team, Tarif, freigeschaltete Bereiche, Scopes des Schlüssels</td></tr><tr><td>GET</td><td><code>/brands</code></td><td><code>brands:read</code></td><td>Marken des Teams, auf die der Schlüssel Zugriff hat</td></tr><tr><td>GET</td><td><code>/brands/{brand_id}</code></td><td><code>brands:read</code></td><td>eine Marke mit Verbindungsstatus</td></tr></tbody></table></div>
+<p>Beispiel <code>GET /brands</code>:</p>
+<pre class="api-code" tabindex="0"><code>{
+  "data": [
+    {
+      "id": "5b1e…",
+      "name": "Lena Kranich",
+      "type": "personal",
+      "linkedin": {
+        "status": "connected",
+        "profile_name": "Lena Kranich",
+        "can_publish": true,
+        "can_automate": true
+      }
+    }
+  ],
+  "next_cursor": null
+}</code></pre>
+<p><code>linkedin.status</code> ist <code>connected</code>, <code>disconnected</code> oder <code>not_connected</code>. Bei <code>disconnected</code> werden eingeplante Beiträge nicht veröffentlicht und Kampagnen senden nicht, bis der Kunde die Verbindung in Leadesk erneuert. <code>can_publish</code> und <code>can_automate</code> berücksichtigen Verbindung, Tarif und Markenrechte.</p>
+<p>Das Verbinden eines LinkedIn-Kontos geschieht immer in der Leadesk-App durch den Kunden, nicht über die API.</p>
+</section>
+<section class="api-sec" id="beitraege"><h2>Beiträge</h2>
+<p>Ein Beitrag wird als Entwurf angelegt und dann eingeplant. Leadesk veröffentlicht ihn auf LinkedIn spätestens 5 Minuten nach dem geplanten Zeitpunkt. Er erscheint im Redaktionsplan des Kunden wie ein Beitrag aus der App.</p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Methode</th><th scope="col">Pfad</th><th scope="col">Scope</th><th scope="col">Zweck</th></tr></thead><tbody><tr><td>GET</td><td><code>/posts</code></td><td><code>posts:read</code></td><td>Beiträge auflisten, Filter <code>brand_id</code>, <code>status</code>, <code>from</code>, <code>to</code></td></tr><tr><td>GET</td><td><code>/posts/{post_id}</code></td><td><code>posts:read</code></td><td>ein Beitrag mit Veröffentlichungsstatus</td></tr><tr><td>POST</td><td><code>/posts</code></td><td><code>posts:write</code></td><td>Entwurf anlegen</td></tr><tr><td>PATCH</td><td><code>/posts/{post_id}</code></td><td><code>posts:write</code></td><td>Entwurf ändern</td></tr><tr><td>DELETE</td><td><code>/posts/{post_id}</code></td><td><code>posts:write</code></td><td>Entwurf löschen</td></tr><tr><td>POST</td><td><code>/posts/{post_id}/schedule</code></td><td><code>posts:schedule</code></td><td>einplanen oder Termin ändern</td></tr><tr><td>DELETE</td><td><code>/posts/{post_id}/schedule</code></td><td><code>posts:schedule</code></td><td>Einplanung zurücknehmen, Beitrag wird wieder Entwurf</td></tr></tbody></table></div>
+<p><strong>Entwurf anlegen</strong> (<code>POST /posts</code>):</p>
+<pre class="api-code" tabindex="0"><code>{
+  "brand_id": "5b1e…",
+  "text": "Drei Dinge, die wir 2026 über Vertrieb gelernt haben …",
+  "media": [ { "type": "image", "url": "https://partner.example/bild1.jpg", "alt": "Team im Workshop" } ],
+  "ai_generated": true,
+  "external_ref": "crm-4711"
+}</code></pre>
+<ul><li><code>text</code>: Pflicht, höchstens 3.000 Zeichen.</li><li><code>media</code>: optional, bis zu 9 Bilder (JPG, PNG oder WebP, je höchstens 5 MB). Leadesk lädt die Datei beim Anlegen herunter. Die URL muss bis dahin öffentlich erreichbar sein.</li><li><code>ai_generated</code>: Pflicht. Kennzeichnet, ob der Text mit KI erstellt wurde (Transparenzpflicht nach Art. 50 EU-KI-Verordnung). Leadesk übernimmt die Kennzeichnung wie in der App.</li><li><code>external_ref</code>: optional, eigene Kennung des Partners, bis 100 Zeichen. Filterbar über <code>GET /posts?external_ref=…</code>.</li></ul>
+<p><strong>Einplanen</strong> (<code>POST /posts/{post_id}/schedule</code>):</p>
+<pre class="api-code" tabindex="0"><code>{ "scheduled_at": "2027-01-15T09:30:00+01:00" }</code></pre>
+<p>Der Termin muss mindestens 10 Minuten in der Zukunft liegen. Vor dem Einplanen prüft Leadesk Verbindung, Tarif und Markenrechte. Schlägt eine Prüfung fehl, bleibt der Beitrag Entwurf und die API antwortet mit <code>422</code> und Fehlercode. Ein eingeplanter Beitrag lässt sich nicht mit <code>PATCH</code> ändern: erst Einplanung zurücknehmen, dann ändern, dann neu einplanen.</p>
+<p><strong>Status eines Beitrags:</strong></p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col"><code>status</code></th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td><code>draft</code></td><td>Entwurf, wird nicht veröffentlicht</td></tr><tr><td><code>scheduled</code></td><td>eingeplant, Termin in <code>scheduled_at</code></td></tr><tr><td><code>publishing</code></td><td>wird gerade veröffentlicht</td></tr><tr><td><code>published</code></td><td>veröffentlicht, Link in <code>linkedin_url</code>, Zeitpunkt in <code>published_at</code></td></tr><tr><td><code>failed</code></td><td>Veröffentlichung gescheitert, Grund in <code>failure.code</code> und <code>failure.message</code></td></tr></tbody></table></div>
+<p>Ein gescheiterter Beitrag wird nicht automatisch wiederholt, wenn der Grund beim Kunden liegt (z. B. getrennte Verbindung). Nach der Behebung kann er neu eingeplant werden.</p>
+<p>In v2 unterstützt die API LinkedIn-Beiträge von Personal und Company Brands. Umfragen, Dokumente, Videos und Instagram folgen später.</p>
+</section>
+<section class="api-sec" id="automatisierung"><h2>Automatisierung</h2>
+<p>Eine Kampagne führt für eine Marke einen festen Ablauf aus Schritten (Profil besuchen, folgen, vernetzen, Nachricht) mit einer Kontaktliste aus. Die API legt Kampagnen an, füllt die Liste und schaltet sie ein oder aus. Die Aktionen auf LinkedIn führt Leadesk aus, verteilt über die Zeitfenster und innerhalb der Tageslimits der Kampagne.</p>
+<p>Automatisierung setzt einen Tarif mit LinkedIn-Automation voraus. In Testzugängen ist sie ausgeschlossen.</p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Methode</th><th scope="col">Pfad</th><th scope="col">Scope</th><th scope="col">Zweck</th></tr></thead><tbody><tr><td>GET</td><td><code>/automation/templates</code></td><td><code>automation:read</code></td><td>Ablaufvorlagen zur Auswahl</td></tr><tr><td>GET</td><td><code>/campaigns</code></td><td><code>automation:read</code></td><td>Kampagnen auflisten, Filter <code>brand_id</code>, <code>status</code></td></tr><tr><td>GET</td><td><code>/campaigns/{campaign_id}</code></td><td><code>automation:read</code></td><td>Kampagne mit Ablauf, Einstellungen, Kennzahlen</td></tr><tr><td>POST</td><td><code>/campaigns</code></td><td><code>automation:control</code></td><td>Kampagne als Entwurf anlegen</td></tr><tr><td>PATCH</td><td><code>/campaigns/{campaign_id}</code></td><td><code>automation:control</code></td><td>Name, Texte, Limits, Zeitfenster ändern (nur Entwurf oder pausiert)</td></tr><tr><td>GET</td><td><code>/campaigns/{campaign_id}/contacts</code></td><td><code>automation:read</code></td><td>Kontakte mit Stand und nächstem Schritt</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/contacts</code></td><td><code>automation:control</code></td><td>Kontakte hinzufügen (bis 500 je Aufruf)</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/contacts/{contact_id}/exclude</code></td><td><code>automation:control</code></td><td>Kontakt ausschließen, offene Schritte entfallen</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/contacts/{contact_id}/include</code></td><td><code>automation:control</code></td><td>ausgeschlossenen Kontakt wieder aufnehmen</td></tr><tr><td>GET</td><td><code>/campaigns/{campaign_id}/preview</code></td><td><code>automation:read</code></td><td>Probelauf: was beim Aktivieren in den nächsten 24 Stunden passieren würde</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/activate</code></td><td><code>automation:control</code></td><td>starten oder fortsetzen</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/pause</code></td><td><code>automation:control</code></td><td>anhalten, offene Schritte bleiben erhalten</td></tr><tr><td>POST</td><td><code>/campaigns/{campaign_id}/stop</code></td><td><code>automation:control</code></td><td>endgültig beenden, offene Schritte entfallen</td></tr></tbody></table></div>
+<p><strong>Kampagne anlegen</strong> (<code>POST /campaigns</code>):</p>
+<pre class="api-code" tabindex="0"><code>{
+  "brand_id": "5b1e…",
+  "name": "Geschäftsführer Maschinenbau Q1",
+  "template": "visit_follow_invite_message",
+  "messages": {
+    "invite_note": "Hallo {{first_name}}, …",
+    "message": "Danke fürs Vernetzen, {{first_name}}! …"
+  },
+  "limits": { "invites_per_day": 20, "messages_per_day": 40 },
+  "schedule": { "days": ["mon","tue","wed","thu","fri"], "from": "09:00", "to": "17:00", "timezone": "Europe/Berlin" },
+  "external_ref": "crm-kampagne-12"
+}</code></pre>
+<p>Platzhalter in Texten: <code>{{first_name}}</code>, <code>{{last_name}}</code>, <code>{{company}}</code>, <code>{{position}}</code>. Leadesk setzt Obergrenzen für <code>limits</code>. Höhere Werte werden auf die Obergrenze gesetzt und in der Antwort unter <code>warnings</code> gemeldet.</p>
+<p><strong>Kontakte hinzufügen</strong> (<code>POST /campaigns/{campaign_id}/contacts</code>):</p>
+<pre class="api-code" tabindex="0"><code>{
+  "contacts": [
+    { "linkedin_url": "https://www.linkedin.com/in/lena-kranich/", "external_ref": "crm-lead-881" }
+  ]
+}</code></pre>
+<p>Die Antwort nennt je Eintrag <code>added</code>, <code>duplicate</code> oder <code>invalid</code>. Kontakte landen zusätzlich in den Kontakten des Kunden in Leadesk. In einer aktiven Kampagne starten neue Kontakte automatisch.</p>
+<p><strong>Aktivieren</strong> setzt voraus: Marke verbunden, mindestens ein Kontakt, alle Pflichttexte gefüllt. Leadesk sendet bewusst nichts an Personen, die schon mit der Marke vernetzt sind, wenn der Ablauf mit einer Vernetzungsanfrage beginnt, und keine Nachrichten an Nicht-Vernetzte.</p>
+<p><strong>Kampagnenstatus:</strong> <code>draft</code>, <code>active</code>, <code>paused</code>, <code>stopped</code>, <code>completed</code>.</p>
+<p><strong>Stand eines Kontakts:</strong></p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col"><code>state</code></th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td><code>waiting</code></td><td>wartet auf den nächsten Schritt (<code>next_step</code>, <code>next_step_at</code>)</td></tr><tr><td><code>invited</code></td><td>Vernetzungsanfrage gesendet</td></tr><tr><td><code>connected</code></td><td>Anfrage angenommen</td></tr><tr><td><code>messaged</code></td><td>Nachricht gesendet</td></tr><tr><td><code>replied</code></td><td>hat geantwortet, weitere Schritte entfallen</td></tr><tr><td><code>completed</code></td><td>Ablauf vollständig durchlaufen</td></tr><tr><td><code>skipped_already_connected</code></td><td>war schon vernetzt, nicht angeschrieben</td></tr><tr><td><code>skipped_not_connected</code></td><td>für „Nur Nachricht“ nicht vernetzt, übersprungen</td></tr><tr><td><code>excluded</code></td><td>ausgeschlossen</td></tr><tr><td><code>failed</code></td><td>Schritt dauerhaft gescheitert, Grund in <code>failure.code</code></td></tr></tbody></table></div>
+<p><strong>Kennzahlen</strong> in <code>GET /campaigns/{campaign_id}</code> unter <code>stats</code>: Kontakte gesamt, Anfragen gesendet, angenommen, Nachrichten gesendet, Antworten sowie <code>acceptance_rate</code> und <code>reply_rate</code> (jeweils <code>null</code>, solange der Nenner 0 ist).</p>
+</section>
+<section class="api-sec" id="webhooks"><h2>Webhooks</h2>
+<p>Leadesk meldet Ereignisse per <code>POST</code> an eine HTTPS-Adresse des Partners. So muss niemand den Status abfragen.</p>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Methode</th><th scope="col">Pfad</th><th scope="col">Scope</th><th scope="col">Zweck</th></tr></thead><tbody><tr><td>GET</td><td><code>/webhooks</code></td><td><code>webhooks:manage</code></td><td>Webhook-Ziele auflisten</td></tr><tr><td>POST</td><td><code>/webhooks</code></td><td><code>webhooks:manage</code></td><td>Ziel anlegen: <code>url</code>, <code>events[]</code>; Antwort enthält einmalig das <code>secret</code></td></tr><tr><td>DELETE</td><td><code>/webhooks/{webhook_id}</code></td><td><code>webhooks:manage</code></td><td>Ziel entfernen</td></tr><tr><td>POST</td><td><code>/webhooks/{webhook_id}/test</code></td><td><code>webhooks:manage</code></td><td>Testereignis senden</td></tr></tbody></table></div>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Ereignis</th><th scope="col">Auslöser</th></tr></thead><tbody><tr><td><code>post.published</code></td><td>Beitrag ist auf LinkedIn erschienen</td></tr><tr><td><code>post.failed</code></td><td>Veröffentlichung gescheitert</td></tr><tr><td><code>campaign.status_changed</code></td><td>Kampagne aktiviert, pausiert, gestoppt, abgeschlossen, auch durch Leadesk oder den Kunden</td></tr><tr><td><code>campaign.contact.connected</code></td><td>Kontakt hat die Vernetzungsanfrage angenommen</td></tr><tr><td><code>campaign.contact.replied</code></td><td>Kontakt hat geantwortet</td></tr><tr><td><code>brand.disconnected</code></td><td>LinkedIn-Verbindung einer Marke ist getrennt</td></tr><tr><td><code>brand.reconnected</code></td><td>Verbindung wieder hergestellt</td></tr></tbody></table></div>
+<p>Aufbau einer Meldung:</p>
+<pre class="api-code" tabindex="0"><code>{
+  "id": "evt_9c2f…",
+  "type": "post.published",
+  "created_at": "2027-01-15T08:31:12Z",
+  "team_id": "a41d…",
+  "data": { "post_id": "e7b0…", "brand_id": "5b1e…", "linkedin_url": "https://www.linkedin.com/feed/update/…", "external_ref": "crm-4711" }
+}</code></pre>
+<p><code>campaign.contact.replied</code> enthält keinen Nachrichtentext, nur Kontakt, Kampagne und Zeitpunkt.</p>
+<p><strong>Signatur:</strong> jede Meldung trägt <code>Leadesk-Signature: t=&lt;unix-zeit&gt;,v1=&lt;hex&gt;</code>. <code>v1</code> ist HMAC-SHA256 über <code>&lt;t&gt;.&lt;roher Body&gt;</code> mit dem <code>secret</code> des Ziels. Partner sollten Meldungen verwerfen, deren <code>t</code> mehr als 5 Minuten abweicht.</p>
+<p><strong>Zustellung:</strong> eine Antwort mit Status 2xx innerhalb von 10 Sekunden gilt als zugestellt. Sonst wiederholt Leadesk bis zu 8 Mal über 24 Stunden mit wachsendem Abstand. Meldungen können doppelt oder außer der Reihe ankommen: <code>id</code> dient zum Entdoppeln.</p>
+</section>
+<section class="api-sec" id="fehlercodes"><h2>Fehlercodes</h2>
+<div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">HTTP</th><th scope="col"><code>code</code></th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>400</td><td><code>invalid_request</code></td><td>Anfrage unlesbar oder Pflichtfeld fehlt, Feld in <code>details.field</code></td></tr><tr><td>401</td><td><code>unauthorized</code></td><td>Schlüssel fehlt, ungültig, abgelaufen oder gesperrt</td></tr><tr><td>403</td><td><code>scope_missing</code></td><td>Schlüssel hat den nötigen Scope nicht</td></tr><tr><td>403</td><td><code>plan_feature_missing</code></td><td>Tarif des Kunden enthält die Funktion nicht</td></tr><tr><td>403</td><td><code>brand_access_denied</code></td><td>kein Zugriff auf diese Marke</td></tr><tr><td>404</td><td><code>not_found</code></td><td>Objekt existiert nicht oder gehört nicht zum Team</td></tr><tr><td>409</td><td><code>invalid_state</code></td><td>Aktion im aktuellen Status nicht möglich, z. B. <code>PATCH</code> auf eingeplanten Beitrag</td></tr><tr><td>409</td><td><code>idempotency_conflict</code></td><td>gleicher <code>Idempotency-Key</code> mit anderem Inhalt</td></tr><tr><td>422</td><td><code>brand_not_connected</code></td><td>LinkedIn-Verbindung der Marke fehlt oder ist getrennt</td></tr><tr><td>422</td><td><code>schedule_too_soon</code></td><td>Termin weniger als 10 Minuten in der Zukunft oder in der Vergangenheit</td></tr><tr><td>422</td><td><code>media_invalid</code></td><td>Bild nicht ladbar, falsches Format oder zu groß</td></tr><tr><td>422</td><td><code>text_too_long</code></td><td>Text über der Zeichengrenze</td></tr><tr><td>422</td><td><code>campaign_incomplete</code></td><td>Aktivieren ohne Kontakte oder ohne Pflichttexte</td></tr><tr><td>429</td><td><code>rate_limited</code></td><td>Anfragelimit überschritten, Wartezeit in <code>Retry-After</code></td></tr><tr><td>500</td><td><code>internal_error</code></td><td>Fehler bei Leadesk, Anfrage später wiederholen</td></tr><tr><td>503</td><td><code>service_unavailable</code></td><td>vorübergehend nicht erreichbar, Anfrage später wiederholen</td></tr></tbody></table></div>
+<p>Ruft ein Partner einen Pfad mit einer nicht unterstützten Methode auf, antwortet die API mit <code>405</code> und <code>method_not_allowed</code>. Der Header <code>Allow</code> nennt die zulässigen Methoden.</p>
+<p>Gründe für <code>failure.code</code> bei Beiträgen und Kontakten: <code>brand_disconnected</code>, <code>linkedin_rejected</code>, <code>linkedin_limit_reached</code>, <code>profile_not_found</code>, <code>content_rejected</code>, <code>internal_error</code>.</p>
+<p>Fragen zur API: <a href="mailto:partner@leadesk.de">partner@leadesk.de</a>.</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><a class="logo" href="index.html"><span>Lea</span><svg class="mk" width="34" height="26" viewBox="0 0 40 30" fill="none" aria-hidden="true"><rect x="2.7" y="2.7" width="34.6" height="24.6" rx="12.3" fill="none" stroke="url(#lg)" stroke-width="5.2"/><rect x="17.4" y="0.1" width="5.2" height="29.8" fill="url(#lg)"/></svg><span>esk</span></a>
+      <p style="max-width:280px;margin-top:12px">Die All-in-One-Plattform für B2B-Vertrieb und -Marketing. LinkedIn, Instagram, WhatsApp, E-Mail, Content und CRM in einer App.</p></div>
+    <div><h4>Plattform</h4><a href="funktionen.html">Funktionen</a><a href="linkedin.html">LinkedIn</a><a href="instagram.html">Instagram</a><a href="whatsapp.html">WhatsApp</a><a href="e-mail.html">E-Mail</a><a href="crm.html">CRM</a><a href="buchungsseiten.html">Buchungsseiten</a><a href="content.html">Content</a><a href="freigabe.html">Freigabeprozess</a><a href="leadly.html">Leadly</a><a href="claude.html">Claude</a><a href="app.html">Mobile App</a></div>
+    <div><h4>Lösungen &amp; Unternehmen</h4><a href="sales.html">Sales</a><a href="marketing.html">Marketing</a><a href="corporate-influencer.html">Corporate Influencer</a><a href="agenturen.html">Agenturen</a><a href="preise.html">Preise</a><a href="services.html">Services</a><a href="ki.html">KI</a><a href="sicherheit.html">Sicherheit</a><a href="ueber-uns.html">Über uns</a><a href="kontakt.html">Kontakt</a></div>
+    <div><h4>Ressourcen</h4><a href="/blog/">Blog</a><a href="chrome-extension.html">Chrome-Extension</a><a href="integrationen.html">Integrationen</a><a href="changelog.html">Changelog</a><a href="/api">Partner-API</a><a href="affiliate.html">Affiliate</a><a href="support.html">Support</a></div>
+  </div>
+  <div class="fbar"><span>© 2026 Leadesk · Made in Germany</span><span class="legal"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a> · <a href="av-vertrag.html">AV-Vertrag</a></span></div>
+</div></footer>
+<script src="assets/leadesk.js"></script>
+<script src="assets/leadesk-redesign.js"></script>
+</body>
+</html>

@@ -14,8 +14,8 @@
 ## Produkt
 
 - [Leadesk: All-in-One-Plattform für B2B-Vertrieb & Marketing](https://www.leadesk.de/): Entwickelt für B2B-Unternehmen. Leadesk bündelt LinkedIn, Instagram, WhatsApp, E-Mail, Content und CRM in einer App. Für Vertriebsteams, Corporate-Influencer-Programme und Agenturen, mit Leadly als KI-Agent.
-- [Funktionen](https://www.leadesk.de/funktionen.html): Alle Module von Leadesk auf einen Blick: Leadly, LinkedIn, Instagram, WhatsApp, E-Mail, Content, CRM, Projekte und Reporting, in einer App. Leadesk lässt sich als Connector mit Claude verbinden (Kontakte, Deals, Aufgaben, Redaktionsplan, Postfach; Anmeldung mit dem Leadesk-Konto).
-- [Leadesk in Claude](https://www.leadesk.de/claude.html): Leadesk als Connector in Claude, Kontakte, Deals, Aufgaben, Redaktionsplan und Postfach direkt im KI-Assistenten, Anmeldung mit dem Leadesk-Konto, gleiche Rechte wie in der App.
+- [Funktionen](https://www.leadesk.de/funktionen.html): Alle Module von Leadesk auf einen Blick: Leadly, LinkedIn, Instagram, WhatsApp, E-Mail, Content, CRM, Projekte und Reporting, in einer App. Eine Verbindung von Leadesk mit Claude als Connector ist derzeit für ausgewählte Teams in der Erprobung (keine allgemeine Verfügbarkeit).
+- [Leadesk in Claude](https://www.leadesk.de/claude.html): Leadesk als Connector in Claude, derzeit für ausgewählte Teams in der Erprobung (keine allgemeine Verfügbarkeit): Kontakte, Deals, Aufgaben, Redaktionsplan und Postfach direkt im KI-Assistenten, Anmeldung mit dem Leadesk-Konto, gleiche Rechte wie in der App.
 - [Leadly: Der KI-Agent](https://www.leadesk.de/leadly.html): Leadly denkt in deiner Pipeline mit, bereitet die nächsten Züge vor und wartet auf dein Go. Nichts wird abgeschickt ohne deine Freigabe.
 - [LinkedIn-Automatisierung & Sales Navigator](https://www.leadesk.de/linkedin.html): Dein LinkedIn-Vertrieb in einer App: Lead-Suche mit Sales Navigator, Cloud-Kampagnen, KI-Nachrichten, Auto-Engagement, Profil-Checker und SSI-Analyse, sicher und persönlich.
 - [Instagram-Suite: Postfach, CRM & Publishing](https://www.leadesk.de/instagram.html): Instagram in Leadesk: DMs und Kommentare in einem Postfach, Gesprächspartner als CRM-Kontakt, neue Follower im Blick und Publishing aus dem Redaktionsplan.
@@ -31,7 +31,7 @@
 - [Leadesk App: CRM, Content & Leadly mobil](https://www.leadesk.de/app.html): Leadesk als App für iPhone, iPad, Mac und Vision Pro: CRM, Content-Werkstatt und Leadly, dein KI-Agent, jetzt auch mobil. Kostenlos im App Store.
 - [Chrome-Extension](https://www.leadesk.de/chrome-extension.html): Die Leadesk-Extension führt LinkedIn-Aktionen direkt in deinem Browser aus, sicher in deiner Session, kein Scraping über fremde Server.
 - [Integrationen](https://www.leadesk.de/integrationen.html): Leadesk arbeitet mit den Tools, die du schon nutzt: LinkedIn, Instagram, WhatsApp, Outlook, Stripe, sevDesk, Wix und den führenden KI-Anbietern.
-- [API-Dokumentation](https://www.leadesk.de/api-docs.html): Die Leadesk Public API v1: REST-Zugriff auf Kontakte, Unternehmen, Deals, Content und Reports, team-scoped, per API-Key oder OAuth2.
+- [Partner-API v2 (Vorschau)](https://www.leadesk.de/api): Beschreibung der geplanten Partner-API v2 (Beiträge einplanen, LinkedIn-Automatisierung steuern, Webhooks). In Vorbereitung, Zugang ab Anfang 2027 auf Anfrage über partner@leadesk.de.
 
 ## Anwendungen
 

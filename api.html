@@ -171,7 +171,7 @@ Content-Type: application/json</code></pre>
 <p><strong>Listen</strong> liefern höchstens 100 Einträge (Standard 25) und einen Cursor für die nächste Seite:</p>
 <pre class="api-code" tabindex="0"><code>{ "data": [ … ], "next_cursor": "eyJpZCI6Ij…" }</code></pre>
 <p>Die nächste Seite holt <code>?cursor=&lt;next_cursor&gt;</code>. Ist <code>next_cursor</code> <code>null</code>, ist die Liste zu Ende.</p>
-<p><strong>Idempotenz:</strong> schreibende Aufrufe (<code>POST</code>) nehmen den Header <code>Idempotency-Key</code> an (beliebiger String, bis 64 Zeichen). Derselbe Schlüssel innerhalb von 24 Stunden liefert dieselbe Antwort, ohne den Vorgang zu wiederholen. Für Einplanen und Aktivieren ist er dringend empfohlen.</p>
+<p><strong>Idempotenz:</strong> schreibende Aufrufe (<code>POST</code>) nehmen den Header <code>Idempotency-Key</code> an (8 bis 128 Zeichen aus A–Z, a–z, 0–9 sowie <code>_ - : .</code>). Derselbe Schlüssel innerhalb von 24 Stunden liefert dieselbe Antwort, ohne den Vorgang zu wiederholen. Für Einplanen und Aktivieren ist er dringend empfohlen.</p>
 <p><strong>Fehler</strong> haben immer dieselbe Form:</p>
 <pre class="api-code" tabindex="0"><code>{ "error": { "code": "schedule_too_soon", "message": "Der Termin muss mindestens 10 Minuten in der Zukunft liegen.", "details": { "field": "scheduled_at" } } }</code></pre>
 <p><code>message</code> ist deutsch und für Menschen gedacht. Programme werten <code>code</code> aus (siehe Fehlercodes).</p>

@@ -347,7 +347,7 @@
         <li><span>1 LinkedIn-Vernetzungsanfrage pro Lizenz · Premium-AI als Add-On (+15 €/Mo)</span></li>
       </ul>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-buchen="sales">Jetzt buchen</button>
+        <a class="btn btn-primary" data-plan-karte="sales" href="https://app.leadesk.de/register?plan=sales">Jetzt buchen</a>
         <a class="btn btn-ghost" href="https://app.leadesk.de/termin/persoenliches-kennenlernen-mit-michael-s-rxj59w">Termin vereinbaren</a>
       </div>
     </div>
@@ -363,7 +363,7 @@
         <li><span><b>15.000 KI-Credits</b> / Monat · 25 GB · <b>Premium-AI inkludiert</b> (Opus, GPT-5, Gemini Pro)</span></li>
       </ul>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-buchen="marketing">Jetzt buchen</button>
+        <a class="btn btn-primary" data-plan-karte="marketing" href="https://app.leadesk.de/register?plan=marketing">Jetzt buchen</a>
         <a class="btn btn-ghost" href="https://app.leadesk.de/termin/persoenliches-kennenlernen-mit-michael-s-rxj59w">Termin vereinbaren</a>
       </div>
     </div>
@@ -379,7 +379,7 @@
         <li><span>Projektumsetzung + Zeiterfassung · Prioritäts-Support · 1 LinkedIn-Vernetzungsanfrage pro Lizenz</span></li>
       </ul>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-primary" data-buchen="all-in">Jetzt buchen</button>
+        <a class="btn btn-primary" data-plan-karte="all-in" href="https://app.leadesk.de/register?plan=all-in">Jetzt buchen</a>
         <a class="btn btn-ghost" href="https://app.leadesk.de/termin/persoenliches-kennenlernen-mit-michael-s-rxj59w">Termin vereinbaren</a>
       </div>
     </div>
@@ -730,7 +730,7 @@
         prices[type] = mo;
         var row = document.querySelector('.tb-row[data-seat="' + type + '"]');
         if(row){ row.setAttribute('data-price', String(mo)); var each = row.querySelector('.tb-price-each'); if(each) each.textContent = eur(mo) + ' € / Monat pro Seat'; }
-        var btn = document.querySelector('[data-buchen="' + z.slug + '"]');
+        var btn = document.querySelector('[data-plan-karte="' + z.slug + '"]');
         var card = btn ? btn.closest('.plan') : null;
         var amt = card ? card.querySelector('.amt[data-mo]') : null;
         if(amt){ amt.setAttribute('data-mo', String(mo)); }

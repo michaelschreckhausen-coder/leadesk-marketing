@@ -146,7 +146,7 @@
     </div>
   </div>
 </section>
-<nav class="api-toc" aria-label="Abschnitte dieser Seite"><div class="wrap"><ul><li><a href="#ueberblick">Überblick</a></li><li><a href="#zugang">Zugang und Schlüssel</a></li><li><a href="#konventionen">Konventionen</a></li><li><a href="#marken">Team und Marken</a></li><li><a href="#beitraege">Beiträge</a></li><li><a href="#automatisierung">Automatisierung</a></li><li><a href="#webhooks">Webhooks</a></li><li><a href="#fehlercodes">Fehlercodes</a></li></ul></div></nav>
+<nav class="api-toc" aria-label="Abschnitte dieser Seite"><div class="wrap"><ul><li><a href="#ueberblick">Überblick</a></li><li><a href="#zugang">Zugang und Schlüssel</a></li><li><a href="#konventionen">Konventionen</a></li><li><a href="#schnellstart">Schnellstart</a></li><li><a href="#marken">Team und Marken</a></li><li><a href="#beitraege">Beiträge</a></li><li><a href="#automatisierung">Automatisierung</a></li><li><a href="#webhooks">Webhooks</a></li><li><a href="#fehlercodes">Fehlercodes</a></li></ul></div></nav>
 <main class="wrap api-doc">
 <section class="api-sec" id="ueberblick"><h2>Überblick</h2>
 <p>Mit der Leadesk Partner-API v2 planen Partner LinkedIn-Beiträge ein und steuern LinkedIn-Automatisierungen für Leadesk-Kunden, ohne die Oberfläche zu öffnen. Die API ist REST über HTTPS, spricht JSON und gilt immer für genau ein Leadesk-Team.</p>
@@ -177,6 +177,73 @@ Content-Type: application/json</code></pre>
 <p><code>message</code> ist deutsch und für Menschen gedacht. Programme werten <code>code</code> aus (siehe Fehlercodes).</p>
 <p><strong>Versionierung:</strong> innerhalb von v2 kommen nur neue Felder und Endpunkte hinzu. Partner müssen unbekannte Felder ignorieren. Änderungen, die bestehende Integrationen brechen, erscheinen als v3 mit mindestens 6 Monaten Übergang.</p>
 </section>
+<section class="api-sec" id="schnellstart"><h2>Schnellstart</h2>
+<p>Die vollständige maschinenlesbare Beschreibung steht als OpenAPI 3.1 unter <a href="/api/openapi.yaml">https://www.leadesk.de/api/openapi.yaml</a>.</p>
+<p>Die Beispiele erwarten den Schlüssel in der Umgebungsvariable <code>LEADESK_KEY</code>. Der Schlüssel gehört nie in Quelltext oder Protokolle.</p>
+<p><strong>Zugang prüfen:</strong></p>
+<pre class="api-code" tabindex="0"><code>curl https://api.leadesk.de/v2/me \
+  -H "Authorization: Bearer $LEADESK_KEY"</code></pre>
+<p>Die Antwort nennt Schlüssel (Präfix, Scopes, Limit, Ablauf), Team und den Nutzer, für den der Schlüssel handelt.</p>
+<p><strong>Beitrag anlegen und einplanen:</strong> Die Marke kommt aus <code>GET /brands</code>. Die Antwort auf das Anlegen trägt die ID des Entwurfs in <code>data.id</code>.</p>
+<pre class="api-code" tabindex="0"><code>curl -X POST https://api.leadesk.de/v2/posts \
+  -H "Authorization: Bearer $LEADESK_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: crm-4711-anlegen" \
+  -d '{
+    "brand_id": "'"$BRAND_ID"'",
+    "text": "Drei Dinge, die wir 2026 über Vertrieb gelernt haben …",
+    "media": [ { "type": "image", "url": "https://partner.example/bild1.jpg", "alt": "Team im Workshop" } ],
+    "ai_generated": true,
+    "external_ref": "crm-4711"
+  }'
+
+curl -X POST https://api.leadesk.de/v2/posts/$POST_ID/schedule \
+  -H "Authorization: Bearer $LEADESK_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: crm-4711-einplanen-1" \
+  -d '{ "scheduled_at": "2027-01-15T09:30:00+01:00" }'</code></pre>
+<p><code>brand_id</code>, <code>text</code> und <code>ai_generated</code> sind Pflicht, <code>media</code> und <code>external_ref</code> freiwillig. Ein weiterer Aufruf von <code>/schedule</code> ändert den Termin; <code>DELETE /posts/{post_id}/schedule</code> macht den Beitrag wieder zum Entwurf.</p>
+<p><strong>Automatisierung pausieren und fortsetzen:</strong></p>
+<pre class="api-code" tabindex="0"><code>curl -X POST https://api.leadesk.de/v2/campaigns/$CAMPAIGN_ID/pause \
+  -H "Authorization: Bearer $LEADESK_KEY"
+
+curl -X POST https://api.leadesk.de/v2/campaigns/$CAMPAIGN_ID/activate \
+  -H "Authorization: Bearer $LEADESK_KEY" \
+  -H "Idempotency-Key: kampagne-12-fortsetzen-1"</code></pre>
+<p><code>pause</code> geht nur bei einer aktiven Kampagne; offene Schritte bleiben erhalten. Fortgesetzt wird mit <code>activate</code>: Es prüft dieselben Voraussetzungen wie beim ersten Start (Marke verbunden, mindestens ein Kontakt, alle Pflichttexte) und plant die Kontakte wieder ein. Eine mit <code>stop</code> beendete Kampagne lässt sich nicht fortsetzen (<code>409</code>).</p>
+<p><strong>Webhook-Signatur prüfen:</strong> Jede Meldung trägt <code>Leadesk-Signature: t=&lt;unix-zeit&gt;,v1=&lt;hex&gt;</code>. Signiert ist <code>&lt;t&gt;.&lt;roher Body&gt;</code> mit HMAC-SHA256; Schlüssel ist das vollständige <code>secret</code> aus <code>POST /webhooks</code> einschließlich <code>whsec_</code>. Geprüft wird gegen den unveränderten Body, wie er ankommt, nicht gegen neu serialisiertes JSON. Meldungen, deren <code>t</code> mehr als 5 Minuten abweicht, sind zu verwerfen.</p>
+<p>Node.js:</p>
+<pre class="api-code" tabindex="0"><code>import crypto from "node:crypto";
+
+// rohBody: Buffer mit dem unveränderten Request-Body, kopf: Wert von Leadesk-Signature
+export function signaturPruefen(rohBody, kopf, secret, toleranzSek = 300) {
+  const teile = Object.fromEntries(kopf.split(",").map((p) =&gt; [p.slice(0, p.indexOf("=")), p.slice(p.indexOf("=") + 1)]));
+  const t = Number(teile.t);
+  if (!Number.isInteger(t) || Math.abs(Date.now() / 1000 - t) &gt; toleranzSek) return false;
+  const soll = crypto.createHmac("sha256", secret)
+    .update(Buffer.concat([Buffer.from(`${t}.`), rohBody]))
+    .digest();
+  const ist = Buffer.from(teile.v1 ?? "", "hex");
+  return ist.length === soll.length &amp;&amp; crypto.timingSafeEqual(ist, soll);
+}</code></pre>
+<p>Python:</p>
+<pre class="api-code" tabindex="0"><code>import hashlib
+import hmac
+import time
+
+def signatur_pruefen(roh_body: bytes, kopf: str, secret: str, toleranz_sek: int = 300) -&gt; bool:
+    teile = dict(p.split("=", 1) for p in kopf.split(",") if "=" in p)
+    try:
+        t = int(teile["t"])
+    except (KeyError, ValueError):
+        return False
+    if abs(time.time() - t) &gt; toleranz_sek:
+        return False
+    soll = hmac.new(secret.encode(), f"{t}.".encode() + roh_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(soll, teile.get("v1", ""))</code></pre>
+<p>Das Feld <code>id</code> einer Meldung dient zum Entdoppeln: Meldungen können doppelt oder außer der Reihe ankommen.</p>
+</section>
+
 <section class="api-sec" id="marken"><h2>Team und Marken</h2>
 <p>Jeder Beitrag und jede Kampagne gehört zu einer Marke (<code>brand_id</code>). Eine Marke ist eine Personal Brand (LinkedIn-Profil) oder eine Company Brand (LinkedIn-Unternehmensseite).</p>
 <div class="api-tbl" tabindex="0" role="region" aria-label="Tabelle, waagrecht scrollbar"><table><thead><tr><th scope="col">Methode</th><th scope="col">Pfad</th><th scope="col">Scope</th><th scope="col">Zweck</th></tr></thead><tbody><tr><td>GET</td><td><code>/me</code></td><td>–</td><td>Team, Tarif, freigeschaltete Bereiche, Scopes des Schlüssels</td></tr><tr><td>GET</td><td><code>/brands</code></td><td><code>brands:read</code></td><td>Marken des Teams, auf die der Schlüssel Zugriff hat</td></tr><tr><td>GET</td><td><code>/brands/{brand_id}</code></td><td><code>brands:read</code></td><td>eine Marke mit Verbindungsstatus</td></tr></tbody></table></div>

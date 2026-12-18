@@ -252,12 +252,29 @@
           "value": "geolocation=(), microphone=(), camera=()"
         }
       ]
+    },
+    {
+      "source": "/(api|partner-api)/openapi.yaml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/yaml; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/api",
       "destination": "/api.html"
+    },
+    {
+      "source": "/api/openapi.yaml",
+      "destination": "/partner-api/openapi.yaml"
     }
   ]
 }

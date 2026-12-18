@@ -1,0 +1,2036 @@
+openapi: 3.1.0
+# Abgeleitet aus supabase/functions/partner-api (logik.ts, beitraege.ts, automatisierung.ts, webhooks.ts, index.ts)
+# und supabase/functions/partner-webhooks/index.ts. Prosa: docs/partner-api/beschreibung.md.
+# Abgleich mit dem Code: supabase/functions/_shared/partnerApiSpec.test.ts.
+info:
+  title: Leadesk Partner-API
+  version: 2.0.0
+  contact:
+    email: partner@leadesk.de
+  description: |
+    REST über HTTPS mit JSON. Jeder Schlüssel gilt für genau ein Leadesk-Team.
+
+    **Authentifizierung:** `Authorization: Bearer lk_live_…` (Produktion) bzw. `lk_test_…` (Staging).
+    Nach dem Präfix folgen genau 64 Hex-Zeichen.
+
+    **Scopes** (je Operation in `x-required-scope`):
+
+    | Scope | Erlaubt |
+    | --- | --- |
+    | `brands:read` | Marken und Verbindungsstatus lesen |
+    | `posts:read` | Beiträge und ihren Veröffentlichungsstatus lesen |
+    | `posts:write` | Beiträge anlegen, ändern, löschen (nur Entwürfe) |
+    | `posts:schedule` | Beiträge einplanen und Einplanung zurücknehmen |
+    | `automation:read` | Kampagnen, Teilnehmer und Kennzahlen lesen |
+    | `automation:control` | Kampagnen anlegen, Kontakte zuweisen, aktivieren, pausieren, stoppen |
+    | `webhooks:manage` | Webhook-Ziele verwalten |
+
+    **Antwortheader:** jede Antwort trägt `X-Leadesk-Api-Version` und `Cache-Control: no-store`.
+    Bei `429` zusätzlich `Retry-After` (Sekunden, 1–60), bei `401` `WWW-Authenticate`, bei `405` `Allow`.
+    Wird eine schreibende Anfrage mit bekanntem `Idempotency-Key` wiederholt, trägt die gespeicherte Antwort
+    `Idempotent-Replayed: true`. Weitere Rate-Limit-Header setzt die API nicht.
+
+    **Idempotenz:** `POST`, `PATCH` und `DELETE` nehmen `Idempotency-Key` an. Derselbe Schlüssel innerhalb von
+    24 Stunden liefert dieselbe Antwort; derselbe Schlüssel mit anderem Inhalt oder anderer Route ergibt `409`
+    `idempotency_conflict`. Antworten mit Status 500 und höher werden nicht gespeichert.
+
+    **Listen:** `{ "data": [ … ], "next_cursor": string | null }`, Query `limit` (1–100, Standard 25) und `cursor`.
+    Unbekannte Query-Parameter beantwortet die API mit `400` `invalid_request`.
+servers:
+  - url: https://api.leadesk.de/v2
+    description: Produktion (Schlüssel lk_live_)
+  - url: https://api-staging.leadesk.de/v2
+    description: Staging (Schlüssel lk_test_)
+security:
+  - partnerKey: []
+tags:
+  - name: Team und Marken
+  - name: Beiträge
+  - name: Automatisierung
+  - name: Webhooks
+
+paths:
+  /me:
+    get:
+      tags: [Team und Marken]
+      operationId: getMe
+      summary: Schlüssel, Team und handelnder Nutzer
+      description: Kein Scope nötig. Die Antwort steht ohne `data`-Hülle auf oberster Ebene.
+      x-required-scope: null
+      responses:
+        '200':
+          description: Schlüssel und Team.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+              example:
+                key:
+                  id: 0b6f1d2e-8c4a-4f3e-9a51-6d2c7e8f9a10
+                  prefix: lk_live_3f9a0c1d
+                  partner_name: Kranich Werkstatt
+                  scopes: [brands:read, posts:read, posts:write, posts:schedule]
+                  rate_limit_per_minute: 120
+                  expires_at: '2027-12-01T00:00:00Z'
+                team:
+                  id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+                  name: Kranich Werkstatt
+                acting_user:
+                  id: 9e8d7c6b-5a49-4382-a716-151413121110
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /brands:
+    get:
+      tags: [Team und Marken]
+      operationId: listBrands
+      summary: Marken des Teams
+      description: 'Scope `brands:read`. Aktive Marken des Teams, die der handelnde Nutzer sehen darf.'
+      x-required-scope: brands:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Seite mit Marken.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Brand' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+              example:
+                data:
+                  - id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                    name: Lena Kranich
+                    type: personal
+                    linkedin: { status: connected, profile_name: Lena Kranich, can_publish: true, can_automate: true }
+                  - id: 6c2f3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e
+                    name: Kranich Werkstatt
+                    type: company
+                    linkedin: { status: disconnected, profile_name: Kranich Werkstatt, can_publish: false, can_automate: false }
+                next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /brands/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Team und Marken]
+      operationId: getBrand
+      summary: Eine Marke mit Verbindungsstatus
+      description: 'Scope `brands:read`. Fremde, inaktive und nicht freigegebene Marken ergeben einheitlich `404`.'
+      x-required-scope: brands:read
+      responses:
+        '200':
+          description: Die Marke.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Brand' }
+              example:
+                data:
+                  id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                  name: Lena Kranich
+                  type: personal
+                  linkedin: { status: connected, profile_name: Lena Kranich, can_publish: true, can_automate: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /posts:
+    get:
+      tags: [Beiträge]
+      operationId: listPosts
+      summary: Beiträge auflisten
+      description: 'Scope `posts:read`. Nur LinkedIn-Beiträge (keine Artikel), nicht archiviert. Setzt den Redaktionsplan im Tarif voraus (`403` `plan_feature_missing`).'
+      x-required-scope: posts:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: brand_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/PostStatus' }
+        - name: from
+          in: query
+          description: ISO-8601-Zeit; Untergrenze des Termins.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: ISO-8601-Zeit; Obergrenze des Termins. Darf nicht vor `from` liegen.
+          schema: { type: string, format: date-time }
+        - name: external_ref
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Seite mit Beiträgen.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Post' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+              example:
+                data:
+                  - id: e7b0c1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+                    brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                    text: Drei Dinge, die wir 2026 über Vertrieb gelernt haben …
+                    status: scheduled
+                    scheduled_at: '2027-01-15T08:30:00.000Z'
+                    published_at: null
+                    linkedin_url: null
+                    ai_generated: true
+                    external_ref: crm-4711
+                    media: [{ type: image, alt: Team im Workshop }]
+                    failure: null
+                    created_at: '2027-01-10T10:00:00.000Z'
+                    updated_at: '2027-01-10T10:05:00.000Z'
+                next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Beiträge]
+      operationId: createPost
+      summary: Entwurf anlegen
+      description: 'Scope `posts:write`. Bilder lädt Leadesk beim Anlegen herunter (nur https, keine Weiterleitung, JPG/PNG/WebP, je höchstens 5 MB). Scheitert ein Bild, entsteht kein Beitrag.'
+      x-required-scope: posts:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostCreate' }
+            example:
+              brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              text: Drei Dinge, die wir 2026 über Vertrieb gelernt haben …
+              media: [{ type: image, url: 'https://partner.example/bild1.jpg', alt: Team im Workshop }]
+              ai_generated: true
+              external_ref: crm-4711
+      responses:
+        '201':
+          $ref: '#/components/responses/PostSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Beiträge]
+      operationId: getPost
+      summary: Ein Beitrag mit Veröffentlichungsstatus
+      description: 'Scope `posts:read`.'
+      x-required-scope: posts:read
+      responses:
+        '200':
+          $ref: '#/components/responses/PostSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [Beiträge]
+      operationId: updatePost
+      summary: Entwurf ändern
+      description: 'Scope `posts:write`. Nur Entwürfe; ein eingeplanter Beitrag ergibt `409` `invalid_state`. `media` ersetzt alle Bilder.'
+      x-required-scope: posts:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostUpdate' }
+            example:
+              text: Drei Dinge, die wir 2026 über Vertrieb gelernt haben (überarbeitet) …
+              ai_generated: false
+      responses:
+        '200':
+          $ref: '#/components/responses/PostSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [Beiträge]
+      operationId: deletePost
+      summary: Entwurf löschen
+      description: 'Scope `posts:write`. Nur Entwürfe, sonst `409` `invalid_state`.'
+      x-required-scope: posts:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /posts/{id}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Beiträge]
+      operationId: schedulePost
+      summary: Einplanen oder Termin ändern
+      description: 'Scope `posts:schedule`. Der Termin muss mindestens 10 Minuten in der Zukunft liegen (`422` `schedule_too_soon`). Geprüft werden Verbindung, Tarif und Markenrechte.'
+      x-required-scope: posts:schedule
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scheduled_at]
+              properties:
+                scheduled_at:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 mit Zeitzone (`Z` oder `±HH:MM`).
+            example:
+              scheduled_at: '2027-01-15T09:30:00+01:00'
+      responses:
+        '200':
+          $ref: '#/components/responses/PostSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    delete:
+      tags: [Beiträge]
+      operationId: unschedulePost
+      summary: Einplanung zurücknehmen
+      description: 'Scope `posts:schedule`. Der Beitrag wird wieder Entwurf. Nicht eingeplant: `409` `invalid_state`.'
+      x-required-scope: posts:schedule
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/PostSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /automation/templates:
+    get:
+      tags: [Automatisierung]
+      operationId: listTemplates
+      summary: Ablaufvorlagen
+      description: 'Scope `automation:read`. Vollständige Liste ohne Blättern (kein `next_cursor`). Setzt LinkedIn-Automatisierung im Tarif voraus.'
+      x-required-scope: automation:read
+      responses:
+        '200':
+          description: Alle Vorlagen.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Template' } }
+              example:
+                data:
+                  - slug: invite_message
+                    name: Vernetzen und Nachricht
+                    steps:
+                      - { position: 1, action: invite, condition: always, wait_days: 0 }
+                      - { position: 2, action: message, condition: if_accepted, wait_days: 3 }
+                    texts: { invite_note: optional, message: required }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns:
+    get:
+      tags: [Automatisierung]
+      operationId: listCampaigns
+      summary: Kampagnen auflisten
+      description: 'Scope `automation:read`. Listeneinträge enthalten kein `stats`.'
+      x-required-scope: automation:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: brand_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/CampaignStatus' }
+      responses:
+        '200':
+          description: Seite mit Kampagnen.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Campaign' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+              example:
+                data:
+                  - id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+                    brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                    name: Geschäftsführer Maschinenbau Q1
+                    status: draft
+                    template: invite_message
+                    messages: { invite_note: 'Hallo {{first_name}}, …', message: 'Danke fürs Vernetzen, {{first_name}}! …' }
+                    steps:
+                      - { position: 1, action: invite, condition: always, wait_days: 0 }
+                      - { position: 2, action: message, condition: if_accepted, wait_days: 3 }
+                    limits: { invites_per_day: 20, messages_per_day: 30 }
+                    schedule: { days: [mon, tue, wed, thu, fri], from: '09:00', to: '17:00', timezone: Europe/Berlin }
+                    external_ref: crm-kampagne-12
+                    created_at: '2027-01-10T10:00:00+00:00'
+                    updated_at: '2027-01-10T10:00:00+00:00'
+                next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Automatisierung]
+      operationId: createCampaign
+      summary: Kampagne als Entwurf anlegen
+      description: 'Scope `automation:control`. Nur Personal Brands (`422` `brand_type_unsupported`). Leadesk setzt Obergrenzen für `limits`; Kürzungen stehen unter `warnings`.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampaignCreate' }
+            example:
+              brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              name: Geschäftsführer Maschinenbau Q1
+              template: invite_message
+              messages: { invite_note: 'Hallo {{first_name}}, …', message: 'Danke fürs Vernetzen, {{first_name}}! …' }
+              limits: { invites_per_day: 20, messages_per_day: 40 }
+              schedule: { days: [mon, tue, wed, thu, fri], from: '09:00', to: '17:00', timezone: Europe/Berlin }
+              external_ref: crm-kampagne-12
+      responses:
+        '201':
+          $ref: '#/components/responses/CampaignWithWarnings'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Automatisierung]
+      operationId: getCampaign
+      summary: Kampagne mit Ablauf, Einstellungen und Kennzahlen
+      description: 'Scope `automation:read`.'
+      x-required-scope: automation:read
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [Automatisierung]
+      operationId: updateCampaign
+      summary: Name, Texte, Limits, Zeitfenster ändern
+      description: 'Scope `automation:control`. Nur Entwurf oder pausiert (`409` `invalid_state`). Ein Text mit `null` oder leerem Wert wird entfernt. Texte ändern bei Kampagnen ohne Vorlage: `422` `campaign_not_from_template`.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampaignUpdate' }
+            example:
+              name: Geschäftsführer Maschinenbau Q1 (Runde 2)
+              limits: { invites_per_day: 15 }
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignWithWarnings'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/contacts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Automatisierung]
+      operationId: listCampaignContacts
+      summary: Kontakte mit Stand und nächstem Schritt
+      description: 'Scope `automation:read`. Sortiert nach Name; `cursor` ist ein Versatz-Cursor.'
+      x-required-scope: automation:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Seite mit Kontakten.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Contact' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+              example:
+                data:
+                  - id: 7c2e4a6b-8d0f-4e1a-9b3c-5d7e9f1a3b5c
+                    linkedin_url: 'https://www.linkedin.com/in/lena-kranich/'
+                    name: Lena Kranich
+                    headline: Geschäftsführerin
+                    company: Kranich Werkstatt
+                    external_ref: crm-lead-881
+                    state: invited
+                    excluded_reason: null
+                    next_step: message
+                    next_step_at: '2027-01-18T09:12:00+00:00'
+                    connected_at: null
+                    replied_at: null
+                    failure: null
+                next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Automatisierung]
+      operationId: addCampaignContacts
+      summary: Kontakte hinzufügen (bis 500 je Aufruf)
+      description: 'Scope `automation:control`. In einer aktiven Kampagne starten neue Kontakte sofort, in Entwurf oder pausiert erst mit `activate`. Beendete Kampagne: `409` `invalid_state`; Kampagne ohne Kontaktliste: `422` `campaign_without_list`.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactsAdd' }
+            example:
+              contacts:
+                - { linkedin_url: 'https://www.linkedin.com/in/lena-kranich/', external_ref: crm-lead-881 }
+      responses:
+        '200':
+          description: Ergebnis je Eintrag.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ContactsAddResult' }
+              example:
+                data:
+                  summary: { added: 1, duplicate: 0, invalid: 1 }
+                  results:
+                    - { index: 0, status: added, contact_id: 7c2e4a6b-8d0f-4e1a-9b3c-5d7e9f1a3b5c }
+                    - { index: 1, status: invalid, contact_id: null, reason: invalid_url }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/contacts/{contact_id}/exclude:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ContactId'
+    post:
+      tags: [Automatisierung]
+      operationId: excludeCampaignContact
+      summary: Kontakt ausschließen
+      description: 'Scope `automation:control`. Offene Schritte entfallen. Kein Body nötig; ein Body muss ein JSON-Objekt sein.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/ContactToggled'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/contacts/{contact_id}/include:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ContactId'
+    post:
+      tags: [Automatisierung]
+      operationId: includeCampaignContact
+      summary: Ausgeschlossenen Kontakt wieder aufnehmen
+      description: 'Scope `automation:control`. Kein Body nötig; ein Body muss ein JSON-Objekt sein.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/ContactToggled'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/preview:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Automatisierung]
+      operationId: previewCampaign
+      summary: Probelauf vor dem Aktivieren
+      description: 'Scope `automation:read`. `missing` nennt, was zum Aktivieren fehlt: `brand_not_connected`, `contacts`, `messages.<text>`.'
+      x-required-scope: automation:read
+      responses:
+        '200':
+          description: Stand vor dem Aktivieren.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preview' }
+              example:
+                data:
+                  status: draft
+                  contacts: 42
+                  already_connected: 3
+                  network_checked_at: '2027-01-14T06:00:00+00:00'
+                  first_step: invite
+                  limits: { invites_per_day: 20, messages_per_day: 30, visits_per_day: 80 }
+                  can_activate: true
+                  missing: []
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Automatisierung]
+      operationId: activateCampaign
+      summary: Starten oder fortsetzen
+      description: 'Scope `automation:control`. Startet einen Entwurf und setzt eine pausierte Kampagne fort. Eine bereits aktive Kampagne bleibt unverändert (`200`). Beendet (`completed`): `409` `invalid_state`. Voraussetzungen: Marke verbunden (`422` `brand_not_connected`), mindestens ein Kontakt und alle Pflichttexte (`422` `campaign_incomplete`). Können die Kontakte nicht eingeplant werden, bleibt der vorherige Status und die API antwortet `503` `service_unavailable`.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/pause:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Automatisierung]
+      operationId: pauseCampaign
+      summary: Anhalten
+      description: 'Scope `automation:control`. Nur aus `active`; offene Schritte bleiben erhalten. Bereits pausiert: `200` ohne Änderung. Entwurf oder beendet: `409` `invalid_state`.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /campaigns/{id}/stop:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Automatisierung]
+      operationId: stopCampaign
+      summary: Endgültig beenden
+      description: 'Scope `automation:control`. Status danach `completed`; offene Schritte entfallen. Bereits beendet: `200` ohne Änderung.'
+      x-required-scope: automation:control
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignSingle'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /webhooks:
+    get:
+      tags: [Webhooks]
+      operationId: listWebhooks
+      summary: Webhook-Ziele dieses Schlüssels
+      description: 'Scope `webhooks:manage`. Ziele anderer Schlüssel desselben Teams erscheinen nicht.'
+      x-required-scope: webhooks:manage
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Seite mit Zielen.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Webhook' } }
+                  next_cursor: { $ref: '#/components/schemas/NextCursor' }
+              example:
+                data:
+                  - id: 3f1c5e7a-9b0d-4c2e-8f4a-6b8c0d2e4f6a
+                    url: 'https://partner.example/leadesk/webhook'
+                    events: [post.failed, post.published]
+                    created_at: '2027-01-10T10:00:00.000Z'
+                next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Webhooks]
+      operationId: createWebhook
+      summary: Ziel anlegen
+      description: 'Scope `webhooks:manage`, zusätzlich der Lese-Scope jedes abonnierten Bereichs (`post.*` → `posts:read`, `campaign.*` → `automation:read`, `brand.*` → `brands:read`), sonst `403` `scope_missing`. Höchstens 10 Ziele je Schlüssel (`422` `webhook_limit_reached`). Interne oder nicht auflösbare Adressen: `400` (`details.field`: `url`). `secret` erscheint nur hier; bei Wiederholung mit demselben `Idempotency-Key` ist es `null`.'
+      x-required-scope: webhooks:manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookCreate' }
+            example:
+              url: 'https://partner.example/leadesk/webhook'
+              events: [post.published, post.failed]
+      responses:
+        '201':
+          description: Ziel angelegt.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WebhookCreated' }
+              example:
+                data:
+                  id: 3f1c5e7a-9b0d-4c2e-8f4a-6b8c0d2e4f6a
+                  url: 'https://partner.example/leadesk/webhook'
+                  events: [post.failed, post.published]
+                  created_at: '2027-01-10T10:00:00.000Z'
+                  secret: whsec_6b1f0c2a9d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /webhooks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      tags: [Webhooks]
+      operationId: deleteWebhook
+      summary: Ziel entfernen
+      description: 'Scope `webhooks:manage`.'
+      x-required-scope: webhooks:manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /webhooks/{id}/test:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Webhooks]
+      operationId: testWebhook
+      summary: Testereignis senden
+      description: 'Scope `webhooks:manage`. Sendet sofort eine Meldung vom Typ `webhook.test` (signiert wie jede Meldung) und wartet bis zu 10 Sekunden auf die Antwort. Wird nicht wiederholt.'
+      x-required-scope: webhooks:manage
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Ergebnis der Zustellung.
+          headers:
+            X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WebhookTestResult' }
+              example:
+                data:
+                  webhook_id: 3f1c5e7a-9b0d-4c2e-8f4a-6b8c0d2e4f6a
+                  event_id: evt_51a07c9e2b4d4f6a8c0e2a4c6e8f0a1b
+                  delivered: true
+                  status_code: 200
+                  error: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+webhooks:
+  post.published:
+    post:
+      summary: Beitrag ist auf LinkedIn erschienen
+      x-required-scope: posts:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventPostPublished' }
+            example:
+              id: evt_9c2f1a3b5d7e4f608192a3b4c5d6e7f8
+              type: post.published
+              created_at: '2027-01-15T08:31:12.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                post_id: e7b0c1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                linkedin_url: 'https://www.linkedin.com/feed/update/…'
+                external_ref: crm-4711
+                published_at: '2027-01-15T08:31:10.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  post.failed:
+    post:
+      summary: Veröffentlichung gescheitert
+      x-required-scope: posts:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventPostFailed' }
+            example:
+              id: evt_0a1b2c3d4e5f40718293a4b5c6d7e8f9
+              type: post.failed
+              created_at: '2027-01-15T08:31:12.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                post_id: e7b0c1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                external_ref: crm-4711
+                failure:
+                  code: brand_disconnected
+                  message: Die LinkedIn-Verbindung der Marke fehlt oder ist getrennt. Nach dem Neu-Verbinden kann der Beitrag erneut eingeplant werden.
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  campaign.status_changed:
+    post:
+      summary: Kampagnenstatus geändert (über API, App oder Leadesk)
+      x-required-scope: automation:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventCampaignStatusChanged' }
+            example:
+              id: evt_1b2c3d4e5f6a47b8c9d0e1f2a3b4c5d6
+              type: campaign.status_changed
+              created_at: '2027-01-16T09:00:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                campaign_id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                status: paused
+                previous_status: active
+                external_ref: crm-kampagne-12
+                changed_at: '2027-01-16T09:00:00.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  campaign.contact.connected:
+    post:
+      summary: Kontakt hat die Vernetzungsanfrage angenommen
+      x-required-scope: automation:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventContactConnected' }
+            example:
+              id: evt_2c3d4e5f6a7b48c9d0e1f2a3b4c5d6e7
+              type: campaign.contact.connected
+              created_at: '2027-01-17T11:20:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                campaign_id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+                contact_id: 7c2e4a6b-8d0f-4e1a-9b3c-5d7e9f1a3b5c
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                external_ref: crm-lead-881
+                campaign_external_ref: crm-kampagne-12
+                connected_at: '2027-01-17T11:19:40.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  campaign.contact.replied:
+    post:
+      summary: Kontakt hat geantwortet (ohne Nachrichtentext)
+      x-required-scope: automation:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventContactReplied' }
+            example:
+              id: evt_3d4e5f6a7b8c49d0e1f2a3b4c5d6e7f8
+              type: campaign.contact.replied
+              created_at: '2027-01-19T14:02:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                campaign_id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+                contact_id: 7c2e4a6b-8d0f-4e1a-9b3c-5d7e9f1a3b5c
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                external_ref: crm-lead-881
+                campaign_external_ref: crm-kampagne-12
+                replied_at: '2027-01-19T14:01:30.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  brand.disconnected:
+    post:
+      summary: LinkedIn-Verbindung einer Marke ist getrennt
+      x-required-scope: brands:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventBrand' }
+            example:
+              id: evt_4e5f6a7b8c9d40e1f2a3b4c5d6e7f8a9
+              type: brand.disconnected
+              created_at: '2027-01-20T07:45:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                changed_at: '2027-01-20T07:45:00.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  brand.connected:
+    post:
+      summary: LinkedIn-Verbindung einer Marke besteht (auch beim ersten Verbinden)
+      x-required-scope: brands:read
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventBrand' }
+            example:
+              id: evt_5f6a7b8c9d0e41f2a3b4c5d6e7f8a9b0
+              type: brand.connected
+              created_at: '2027-01-20T08:10:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                changed_at: '2027-01-20T08:10:00.000Z'
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+  webhook.test:
+    post:
+      summary: Testereignis aus POST /webhooks/{id}/test
+      x-required-scope: webhooks:manage
+      parameters:
+        - $ref: '#/components/parameters/LeadeskSignature'
+        - $ref: '#/components/parameters/WebhookUserAgent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventWebhookTest' }
+            example:
+              id: evt_51a07c9e2b4d4f6a8c0e2a4c6e8f0a1b
+              type: webhook.test
+              created_at: '2027-01-10T10:01:00.000Z'
+              team_id: a41d5c2e-1b3f-4c6d-8e9f-0a1b2c3d4e5f
+              data:
+                webhook_id: 3f1c5e7a-9b0d-4c2e-8f4a-6b8c0d2e4f6a
+      responses:
+        '2XX': { $ref: '#/components/responses/WebhookAck' }
+
+components:
+  securitySchemes:
+    partnerKey:
+      type: http
+      scheme: bearer
+      bearerFormat: 'lk_live_<64 hex> (Produktion) bzw. lk_test_<64 hex> (Staging)'
+      description: 'Partner-Schlüssel im Header `Authorization: Bearer …`. Der benötigte Scope steht je Operation in `x-required-scope`.'
+      x-scopes:
+        brands:read: Marken und Verbindungsstatus lesen
+        posts:read: Beiträge und ihren Veröffentlichungsstatus lesen
+        posts:write: Beiträge anlegen, ändern, löschen (nur Entwürfe)
+        posts:schedule: Beiträge einplanen und Einplanung zurücknehmen
+        automation:read: Kampagnen, Teilnehmer und Kennzahlen lesen
+        automation:control: Kampagnen anlegen, Kontakte zuweisen, aktivieren, pausieren, stoppen
+        webhooks:manage: Webhook-Ziele verwalten
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Leadesk-UUID des Objekts. Keine UUID ergibt `404`.
+      schema: { type: string, format: uuid }
+    ContactId:
+      name: contact_id
+      in: path
+      required: true
+      description: '`id` des Kontakts aus GET /campaigns/{id}/contacts.'
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      description: Einträge je Seite.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    Cursor:
+      name: cursor
+      in: query
+      description: '`next_cursor` der vorigen Seite.'
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: 'Derselbe Schlüssel innerhalb von 24 Stunden liefert die gespeicherte Antwort (Header `Idempotent-Replayed: true`); anderer Inhalt ergibt `409` `idempotency_conflict`.'
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_\-:.]{8,128}$'
+    LeadeskSignature:
+      name: Leadesk-Signature
+      in: header
+      required: true
+      description: '`t=<unix-sekunden>,v1=<hex>`; `v1` ist HMAC-SHA256 über `<t>.<roher Body>` mit dem `secret` des Ziels. Meldungen mit mehr als 5 Minuten Abweichung von `t` verwerfen.'
+      schema:
+        type: string
+        pattern: '^t=\d+,v1=[0-9a-f]{64}$'
+    WebhookUserAgent:
+      name: User-Agent
+      in: header
+      required: true
+      schema: { type: string, const: Leadesk-Webhooks/1.0 }
+
+  headers:
+    ApiVersion:
+      description: Version der laufenden API-Fassung.
+      schema: { type: string }
+    RetryAfter:
+      description: Wartezeit in Sekunden bis zur nächsten erlaubten Anfrage.
+      schema: { type: integer, minimum: 1, maximum: 60 }
+    WwwAuthenticate:
+      schema: { type: string, const: 'Bearer realm="leadesk-partner-api"' }
+    IdempotentReplayed:
+      description: Gesetzt (`true`), wenn die Antwort zu einem bereits benutzten `Idempotency-Key` gespeichert war.
+      schema: { type: string, const: 'true' }
+
+  responses:
+    PostSingle:
+      description: Der Beitrag.
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/Post' }
+          example:
+            data:
+              id: e7b0c1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+              brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              text: Drei Dinge, die wir 2026 über Vertrieb gelernt haben …
+              status: draft
+              scheduled_at: null
+              published_at: null
+              linkedin_url: null
+              ai_generated: true
+              external_ref: crm-4711
+              media: [{ type: image, alt: Team im Workshop }]
+              failure: null
+              created_at: '2027-01-10T10:00:00.000Z'
+              updated_at: '2027-01-10T10:00:00.000Z'
+    Deleted:
+      description: Gelöscht.
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [id, deleted]
+                properties:
+                  id: { type: string, format: uuid }
+                  deleted: { type: boolean, const: true }
+          example:
+            data: { id: e7b0c1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d, deleted: true }
+    CampaignSingle:
+      description: Die Kampagne mit Kennzahlen.
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/Campaign' }
+          example:
+            data:
+              id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+              brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              name: Geschäftsführer Maschinenbau Q1
+              status: active
+              template: invite_message
+              messages: { invite_note: 'Hallo {{first_name}}, …', message: 'Danke fürs Vernetzen, {{first_name}}! …' }
+              steps:
+                - { position: 1, action: invite, condition: always, wait_days: 0 }
+                - { position: 2, action: message, condition: if_accepted, wait_days: 3 }
+              limits: { invites_per_day: 20, messages_per_day: 30 }
+              schedule: { days: [mon, tue, wed, thu, fri], from: '09:00', to: '17:00', timezone: Europe/Berlin }
+              external_ref: crm-kampagne-12
+              stats:
+                contacts_total: 42
+                invites_sent: 18
+                accepted: 7
+                messages_sent: 7
+                replies: 2
+                acceptance_rate: 38.9
+                reply_rate: 28.6
+              created_at: '2027-01-10T10:00:00+00:00'
+              updated_at: '2027-01-16T09:00:00+00:00'
+    CampaignWithWarnings:
+      description: Die Kampagne mit Kennzahlen und Hinweisen zu gekürzten Limits.
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, warnings]
+            properties:
+              data: { $ref: '#/components/schemas/Campaign' }
+              warnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+          example:
+            data:
+              id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+              brand_id: 5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              name: Geschäftsführer Maschinenbau Q1
+              status: draft
+              template: invite_message
+              messages: { invite_note: 'Hallo {{first_name}}, …', message: 'Danke fürs Vernetzen, {{first_name}}! …' }
+              steps:
+                - { position: 1, action: invite, condition: always, wait_days: 0 }
+                - { position: 2, action: message, condition: if_accepted, wait_days: 3 }
+              limits: { invites_per_day: 20, messages_per_day: 30 }
+              schedule: { days: [mon, tue, wed, thu, fri], from: '09:00', to: '17:00', timezone: Europe/Berlin }
+              external_ref: crm-kampagne-12
+              stats:
+                contacts_total: 0
+                invites_sent: 0
+                accepted: 0
+                messages_sent: 0
+                replies: 0
+                acceptance_rate: null
+                reply_rate: null
+              created_at: '2027-01-10T10:00:00+00:00'
+              updated_at: '2027-01-10T10:00:00+00:00'
+            warnings:
+              - { code: limit_capped, field: limits.messages_per_day, requested: 40, applied: 30 }
+    ContactToggled:
+      description: Neuer Ausschlussstand des Kontakts.
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [campaign_id, contact_id, excluded]
+                properties:
+                  campaign_id: { type: string, format: uuid }
+                  contact_id: { type: string, format: uuid }
+                  excluded: { type: boolean }
+          example:
+            data:
+              campaign_id: 2d4f6a8c-0e1f-4a3b-8c5d-7e9f1a3b5c7d
+              contact_id: 7c2e4a6b-8d0f-4e1a-9b3c-5d7e9f1a3b5c
+              excluded: true
+    WebhookAck:
+      description: Jede 2xx-Antwort innerhalb von 10 Sekunden gilt als zugestellt. Sonst wiederholt Leadesk bis zu 8 Mal (nach 1, 5, 15, 30, 60, 120, 360, 720 Minuten). Weiterleitungen folgt Leadesk nicht.
+    BadRequest:
+      description: '`invalid_request` — Anfrage unlesbar, Pflichtfeld fehlt, unbekanntes Feld oder unbekannter Query-Parameter.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: invalid_request, message: brand_id fehlt oder ist keine UUID., details: { field: brand_id } }
+    Unauthorized:
+      description: '`unauthorized` — Schlüssel fehlt, ist ungültig, widerrufen, abgelaufen oder ruht.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        WWW-Authenticate: { $ref: '#/components/headers/WwwAuthenticate' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: unauthorized, message: 'Schlüssel fehlt, ist ungültig, widerrufen oder abgelaufen.', details: null }
+    Forbidden:
+      description: '`scope_missing`, `plan_feature_missing` oder `brand_access_denied`.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: scope_missing, message: Dieser Schlüssel hat den Scope posts:schedule nicht., details: { required_scope: 'posts:schedule' } }
+    NotFound:
+      description: '`not_found` — Objekt existiert nicht oder gehört nicht zum Team.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: not_found, message: Beitrag nicht gefunden., details: null }
+    Conflict:
+      description: '`invalid_state` oder `idempotency_conflict`.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: invalid_state, message: Pausieren geht nur bei einer aktiven Kampagne., details: { status: draft } }
+    Unprocessable:
+      description: 'Fachliche Ablehnung, z. B. `brand_not_connected`, `schedule_too_soon`, `media_invalid`, `text_too_long`, `campaign_incomplete`, `brand_type_unsupported`, `placeholder_unknown`, `message_not_in_template`, `campaign_not_from_template`, `campaign_without_list`, `webhook_limit_reached`, `linkedin_rejected`.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: schedule_too_soon, message: Der Termin muss mindestens 10 Minuten in der Zukunft liegen., details: { field: scheduled_at } }
+    TooManyRequests:
+      description: '`rate_limited` — Anfragelimit des Schlüssels überschritten (Standard 120 je Minute).'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: rate_limited, message: 'Zu viele Anfragen. Grenze: 120 je Minute.', details: { limit: 120, retry_after: 17 } }
+    InternalError:
+      description: '`internal_error` — Fehler bei Leadesk, später wiederholen.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: internal_error, message: Interner Fehler. Bitte später erneut versuchen., details: null }
+    ServiceUnavailable:
+      description: '`service_unavailable` — vorübergehend nicht verfügbar, später wiederholen.'
+      headers:
+        X-Leadesk-Api-Version: { $ref: '#/components/headers/ApiVersion' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: service_unavailable, message: LinkedIn ist gerade nicht erreichbar., details: null }
+
+  schemas:
+    NextCursor:
+      type: [string, 'null']
+      description: Cursor der nächsten Seite; `null` am Ende der Liste.
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              description: |
+                HTTP-Status je Code:
+                `invalid_request` 400 · `unauthorized` 401 · `scope_missing` 403 · `plan_feature_missing` 403 ·
+                `brand_access_denied` 403 · `not_found` 404 · `method_not_allowed` 405 (Header `Allow`) ·
+                `invalid_state` 409 · `idempotency_conflict` 409 · `brand_not_connected` 422 · `schedule_too_soon` 422 ·
+                `media_invalid` 422 · `text_too_long` 422 · `campaign_incomplete` 422 · `brand_type_unsupported` 422 ·
+                `placeholder_unknown` 422 · `message_not_in_template` 422 · `campaign_not_from_template` 422 ·
+                `campaign_without_list` 422 · `webhook_limit_reached` 422 · `linkedin_rejected` 422 ·
+                `rate_limited` 429 · `internal_error` 500 · `service_unavailable` 503
+              enum:
+                - invalid_request
+                - unauthorized
+                - scope_missing
+                - plan_feature_missing
+                - brand_access_denied
+                - not_found
+                - method_not_allowed
+                - invalid_state
+                - idempotency_conflict
+                - brand_not_connected
+                - schedule_too_soon
+                - media_invalid
+                - text_too_long
+                - campaign_incomplete
+                - brand_type_unsupported
+                - placeholder_unknown
+                - message_not_in_template
+                - campaign_not_from_template
+                - campaign_without_list
+                - webhook_limit_reached
+                - linkedin_rejected
+                - rate_limited
+                - internal_error
+                - service_unavailable
+            message:
+              type: string
+              description: Deutsch, für Menschen. Programme werten `code` aus.
+            details:
+              type: [object, 'null']
+              additionalProperties: true
+              description: 'Zusatzangaben je nach Fehler, z. B. `field`, `max`, `missing`, `required_scope`, `allowed`, `status`, `reason`, `limit`, `retry_after`.'
+
+    Me:
+      type: object
+      required: [key, team, acting_user]
+      properties:
+        key:
+          type: object
+          required: [id, prefix, partner_name, scopes, rate_limit_per_minute, expires_at]
+          properties:
+            id: { type: string, format: uuid }
+            prefix: { type: [string, 'null'], description: Die ersten 16 Zeichen des Schlüssels. }
+            partner_name: { type: [string, 'null'] }
+            scopes: { type: array, items: { type: string } }
+            rate_limit_per_minute: { type: integer }
+            expires_at: { type: [string, 'null'], format: date-time }
+        team:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: [string, 'null'] }
+        acting_user:
+          type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid, description: Nutzer, für den der Schlüssel handelt (Team-Owner). }
+
+    Brand:
+      type: object
+      required: [id, name, type, linkedin]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [personal, company] }
+        linkedin:
+          type: object
+          required: [status, profile_name, can_publish, can_automate]
+          properties:
+            status: { type: string, enum: [connected, disconnected, not_connected] }
+            profile_name: { type: [string, 'null'], description: '`null` bei `not_connected`.' }
+            can_publish: { type: boolean }
+            can_automate: { type: boolean, description: Nur Personal Brands mit Verbindung und Automatisierungsrecht. }
+
+    PostStatus:
+      type: string
+      enum: [draft, scheduled, publishing, published, failed]
+
+    PostFailure:
+      type: [object, 'null']
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [brand_disconnected, linkedin_rejected, linkedin_limit_reached, profile_not_found, content_rejected, internal_error] }
+        message: { type: string }
+
+    Post:
+      type: object
+      required: [id, brand_id, text, status, scheduled_at, published_at, linkedin_url, ai_generated, external_ref, media, failure, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: [string, 'null'], format: uuid }
+        text: { type: string }
+        status: { $ref: '#/components/schemas/PostStatus' }
+        scheduled_at: { type: [string, 'null'], format: date-time }
+        published_at: { type: [string, 'null'], format: date-time, description: Nur bei `published`. }
+        linkedin_url: { type: [string, 'null'], format: uri, description: 'Nur bei `published` und nur eine https-Adresse auf linkedin.com.' }
+        ai_generated: { type: boolean }
+        external_ref: { type: [string, 'null'] }
+        media:
+          type: array
+          items:
+            type: object
+            required: [type, alt]
+            properties:
+              type: { type: string, const: image }
+              alt: { type: [string, 'null'] }
+        failure: { $ref: '#/components/schemas/PostFailure' }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    MediumIn:
+      type: object
+      additionalProperties: false
+      required: [type, url]
+      properties:
+        type: { type: string, const: image }
+        url: { type: string, format: uri, pattern: '^https://', maxLength: 2048 }
+        alt: { type: [string, 'null'], maxLength: 300 }
+
+    PostCreate:
+      type: object
+      additionalProperties: false
+      required: [brand_id, text, ai_generated]
+      properties:
+        brand_id: { type: string, format: uuid }
+        text: { type: string, minLength: 1, maxLength: 3000 }
+        media: { type: array, maxItems: 9, items: { $ref: '#/components/schemas/MediumIn' } }
+        ai_generated: { type: boolean, description: 'Kennzeichnung nach Art. 50 EU-KI-Verordnung.' }
+        external_ref: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+
+    PostUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        text: { type: string, minLength: 1, maxLength: 3000 }
+        media: { type: array, maxItems: 9, items: { $ref: '#/components/schemas/MediumIn' }, description: Ersetzt alle Bilder. }
+        ai_generated: { type: boolean }
+        external_ref: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+
+    TemplateSlug:
+      type: string
+      enum: [invite_only, invite_message, visit_invite, visit_invite_message, engagement_invite, message_only, visit_follow_invite]
+
+    Step:
+      type: object
+      required: [position, action, condition, wait_days]
+      properties:
+        position: { type: integer, minimum: 1 }
+        action: { type: string, description: 'Vorlagen nutzen `visit`, `follow`, `react`, `invite`, `message`; Kampagnen aus der App können weitere Aktionen enthalten.' }
+        condition: { type: string, description: 'z. B. `always`, `if_accepted`, `if_no_reply`.' }
+        wait_days: { type: number, minimum: 0 }
+
+    Template:
+      type: object
+      required: [slug, name, steps, texts]
+      properties:
+        slug: { $ref: '#/components/schemas/TemplateSlug' }
+        name: { type: string }
+        steps: { type: array, items: { $ref: '#/components/schemas/Step' } }
+        texts:
+          type: object
+          description: Welche Texte die Vorlage vorsieht.
+          properties:
+            invite_note: { type: string, enum: [optional] }
+            message: { type: string, enum: [required] }
+            follow_up: { type: string, enum: [required] }
+
+    CampaignStatus:
+      type: string
+      enum: [draft, active, paused, completed]
+
+    Messages:
+      type: object
+      additionalProperties: false
+      description: 'Platzhalter: `{{first_name}}`, `{{last_name}}`, `{{company}}`, `{{position}}`, optional mit Ersatztext `{{first_name | Hallo}}`.'
+      properties:
+        invite_note: { type: string, maxLength: 300 }
+        message: { type: string, maxLength: 8000 }
+        follow_up: { type: string, maxLength: 8000 }
+
+    MessagesUpdate:
+      type: object
+      additionalProperties: false
+      description: '`null` oder leerer Text entfernt einen Text.'
+      properties:
+        invite_note: { type: [string, 'null'], maxLength: 300 }
+        message: { type: [string, 'null'], maxLength: 8000 }
+        follow_up: { type: [string, 'null'], maxLength: 8000 }
+
+    Limits:
+      type: object
+      required: [invites_per_day, messages_per_day]
+      properties:
+        invites_per_day: { type: integer, minimum: 1 }
+        messages_per_day: { type: integer, minimum: 1 }
+
+    LimitsIn:
+      type: object
+      additionalProperties: false
+      description: Leadesk deckelt die Werte; Kürzungen erscheinen unter `warnings`. Standard 20 Anfragen und 30 Nachrichten je Tag.
+      properties:
+        invites_per_day: { type: integer, minimum: 1 }
+        messages_per_day: { type: integer, minimum: 1 }
+
+    Weekday:
+      type: string
+      enum: [mon, tue, wed, thu, fri, sat, sun]
+
+    CampaignSchedule:
+      type: object
+      required: [days, from, to, timezone]
+      properties:
+        days: { type: array, items: { $ref: '#/components/schemas/Weekday' } }
+        from: { type: [string, 'null'], pattern: '^\d{2}:\d{2}$', description: '`null`, wenn kein Zeitfenster gesetzt ist.' }
+        to: { type: [string, 'null'], pattern: '^\d{2}:\d{2}$' }
+        timezone: { type: string, description: IANA-Zeitzone. }
+
+    CampaignScheduleIn:
+      type: object
+      additionalProperties: false
+      description: '`days`, `from` und `to` nur gemeinsam; ohne sie gilt kein Zeitfenster. `timezone` Standard `Europe/Berlin`.'
+      properties:
+        days: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Weekday' } }
+        from: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+        to: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+        timezone: { type: string }
+
+    Stats:
+      type: object
+      required: [contacts_total, invites_sent, accepted, messages_sent, replies, acceptance_rate, reply_rate]
+      properties:
+        contacts_total: { type: integer }
+        invites_sent: { type: integer }
+        accepted: { type: integer }
+        messages_sent: { type: integer }
+        replies: { type: integer }
+        acceptance_rate: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        reply_rate: { type: [number, 'null'], minimum: 0, maximum: 100 }
+
+    Campaign:
+      type: object
+      required: [id, brand_id, name, status, template, messages, steps, limits, schedule, external_ref, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        status: { $ref: '#/components/schemas/CampaignStatus' }
+        template:
+          oneOf:
+            - $ref: '#/components/schemas/TemplateSlug'
+            - type: 'null'
+          description: '`null` bei Kampagnen, deren Ablauf nicht aus einer Vorlage stammt.'
+        messages: { $ref: '#/components/schemas/Messages' }
+        steps: { type: array, items: { $ref: '#/components/schemas/Step' } }
+        limits: { $ref: '#/components/schemas/Limits' }
+        schedule: { $ref: '#/components/schemas/CampaignSchedule' }
+        external_ref: { type: [string, 'null'] }
+        stats:
+          $ref: '#/components/schemas/Stats'
+          description: Fehlt in Listen.
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CampaignCreate:
+      type: object
+      additionalProperties: false
+      required: [brand_id, name, template]
+      properties:
+        brand_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        template: { $ref: '#/components/schemas/TemplateSlug' }
+        messages: { $ref: '#/components/schemas/Messages' }
+        limits: { $ref: '#/components/schemas/LimitsIn' }
+        schedule: { $ref: '#/components/schemas/CampaignScheduleIn' }
+        external_ref: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+
+    CampaignUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        messages: { $ref: '#/components/schemas/MessagesUpdate' }
+        limits: { $ref: '#/components/schemas/LimitsIn' }
+        schedule: { $ref: '#/components/schemas/CampaignScheduleIn' }
+        external_ref: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+
+    Warning:
+      type: object
+      required: [code, field, requested, applied]
+      properties:
+        code: { type: string, const: limit_capped }
+        field: { type: string, enum: [limits.invites_per_day, limits.messages_per_day] }
+        requested: { type: integer }
+        applied: { type: integer }
+
+    ContactFailure:
+      type: [object, 'null']
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [brand_disconnected, linkedin_limit_reached, profile_not_found, linkedin_rejected, internal_error] }
+        message: { type: string }
+
+    Contact:
+      type: object
+      required: [id, linkedin_url, name, headline, company, external_ref, state, excluded_reason, next_step, next_step_at, connected_at, replied_at, failure]
+      properties:
+        id: { type: [string, 'null'], format: uuid, description: '`contact_id` für exclude/include.' }
+        linkedin_url: { type: [string, 'null'], format: uri }
+        name: { type: [string, 'null'] }
+        headline: { type: [string, 'null'] }
+        company: { type: [string, 'null'] }
+        external_ref: { type: [string, 'null'] }
+        state:
+          type: string
+          enum: [waiting, invited, connected, messaged, replied, completed, skipped_already_connected, skipped_not_connected, excluded, failed]
+        excluded_reason:
+          oneOf:
+            - type: string
+              enum: [manual, blocklist, company_blocked]
+            - type: 'null'
+        next_step: { type: [string, 'null'] }
+        next_step_at: { type: [string, 'null'], format: date-time }
+        connected_at: { type: [string, 'null'], format: date-time }
+        replied_at: { type: [string, 'null'], format: date-time }
+        failure: { $ref: '#/components/schemas/ContactFailure' }
+
+    ContactsAdd:
+      type: object
+      additionalProperties: false
+      required: [contacts]
+      properties:
+        contacts:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [linkedin_url]
+            properties:
+              linkedin_url: { type: string, maxLength: 2048, description: LinkedIn-Profil-URL; die Form prüft Leadesk je Eintrag. }
+              external_ref: { type: [string, 'null'], minLength: 1, maxLength: 100 }
+
+    ContactsAddResult:
+      type: object
+      required: [summary, results]
+      properties:
+        summary:
+          type: object
+          required: [added, duplicate, invalid]
+          properties:
+            added: { type: integer }
+            duplicate: { type: integer }
+            invalid: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            required: [index, status, contact_id]
+            properties:
+              index: { type: integer, description: Position in der Anfrage. }
+              status: { type: string, enum: [added, duplicate, invalid] }
+              contact_id: { type: [string, 'null'], format: uuid }
+              reason:
+                type: string
+                description: Nur bei `invalid`.
+                enum: [invalid_url, company_blocked, other_brand, conflict, invalid]
+
+    Preview:
+      type: object
+      required: [status, contacts, already_connected, network_checked_at, first_step, limits, can_activate, missing]
+      properties:
+        status: { $ref: '#/components/schemas/CampaignStatus' }
+        contacts: { type: integer }
+        already_connected: { type: [integer, 'null'] }
+        network_checked_at: { type: [string, 'null'], format: date-time }
+        first_step: { type: [string, 'null'] }
+        limits:
+          type: object
+          required: [invites_per_day, messages_per_day, visits_per_day]
+          properties:
+            invites_per_day: { type: integer }
+            messages_per_day: { type: integer }
+            visits_per_day: { type: integer }
+        can_activate: { type: boolean }
+        missing: { type: array, items: { type: string } }
+
+    WebhookEventType:
+      type: string
+      enum: [post.published, post.failed, campaign.status_changed, campaign.contact.connected, campaign.contact.replied, brand.disconnected, brand.connected]
+
+    Webhook:
+      type: object
+      required: [id, url, events, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: '#/components/schemas/WebhookEventType' } }
+        created_at: { type: [string, 'null'], format: date-time }
+
+    WebhookCreated:
+      type: object
+      required: [id, url, events, created_at, secret]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: '#/components/schemas/WebhookEventType' } }
+        created_at: { type: [string, 'null'], format: date-time }
+        secret: { type: [string, 'null'], pattern: '^whsec_[0-9a-f]{64}$', description: 'Nur einmal sichtbar; `null` bei Wiederholung mit demselben `Idempotency-Key`.' }
+
+    WebhookCreate:
+      type: object
+      additionalProperties: false
+      required: [url, events]
+      properties:
+        url: { type: string, format: uri, pattern: '^https://', maxLength: 2048, description: Öffentlich erreichbar, ohne Zugangsdaten und ohne Anker. }
+        events: { type: array, minItems: 1, items: { $ref: '#/components/schemas/WebhookEventType' } }
+
+    WebhookTestResult:
+      type: object
+      required: [webhook_id, event_id, delivered, status_code, error]
+      properties:
+        webhook_id: { type: string, format: uuid }
+        event_id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        delivered: { type: boolean }
+        status_code: { type: [integer, 'null'] }
+        error:
+          oneOf:
+            - type: string
+              enum: [http_4xx, http_5xx, weiterleitung, timeout, adresse_unzulaessig, netz]
+            - type: 'null'
+
+    EventPostPublished:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$', description: Zum Entdoppeln. }
+        type: { type: string, const: post.published }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [post_id, brand_id, linkedin_url, external_ref, published_at]
+          properties:
+            post_id: { type: string, format: uuid }
+            brand_id: { type: [string, 'null'], format: uuid }
+            linkedin_url: { type: [string, 'null'] }
+            external_ref: { type: [string, 'null'] }
+            published_at: { type: [string, 'null'], format: date-time }
+
+    EventPostFailed:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, const: post.failed }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [post_id, brand_id, external_ref, failure]
+          properties:
+            post_id: { type: string, format: uuid }
+            brand_id: { type: [string, 'null'], format: uuid }
+            external_ref: { type: [string, 'null'] }
+            failure:
+              type: object
+              required: [code, message]
+              properties:
+                code: { type: string, enum: [brand_disconnected, linkedin_rejected, linkedin_limit_reached, profile_not_found, content_rejected, internal_error] }
+                message: { type: string }
+
+    EventCampaignStatusChanged:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, const: campaign.status_changed }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [campaign_id, brand_id, status, previous_status, external_ref, changed_at]
+          properties:
+            campaign_id: { type: string, format: uuid }
+            brand_id: { type: [string, 'null'], format: uuid }
+            status: { $ref: '#/components/schemas/CampaignStatus' }
+            previous_status: { $ref: '#/components/schemas/CampaignStatus' }
+            external_ref: { type: [string, 'null'] }
+            changed_at: { type: [string, 'null'], format: date-time }
+
+    EventContactConnected:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, const: campaign.contact.connected }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [campaign_id, contact_id, brand_id, external_ref, campaign_external_ref, connected_at]
+          properties:
+            campaign_id: { type: string, format: uuid }
+            contact_id: { type: [string, 'null'], format: uuid }
+            brand_id: { type: [string, 'null'], format: uuid }
+            external_ref: { type: [string, 'null'], description: '`external_ref` des Kontakts aus der Zuweisung.' }
+            campaign_external_ref: { type: [string, 'null'] }
+            connected_at: { type: [string, 'null'], format: date-time }
+
+    EventContactReplied:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, const: campaign.contact.replied }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [campaign_id, contact_id, brand_id, external_ref, campaign_external_ref, replied_at]
+          properties:
+            campaign_id: { type: string, format: uuid }
+            contact_id: { type: [string, 'null'], format: uuid }
+            brand_id: { type: [string, 'null'], format: uuid }
+            external_ref: { type: [string, 'null'] }
+            campaign_external_ref: { type: [string, 'null'] }
+            replied_at: { type: [string, 'null'], format: date-time }
+
+    EventBrand:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, enum: [brand.connected, brand.disconnected] }
+        created_at: { type: [string, 'null'], format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [brand_id, changed_at]
+          properties:
+            brand_id: { type: string, format: uuid }
+            changed_at: { type: [string, 'null'], format: date-time }
+
+    EventWebhookTest:
+      type: object
+      required: [id, type, created_at, team_id, data]
+      properties:
+        id: { type: string, pattern: '^evt_[0-9a-f]{32}$' }
+        type: { type: string, const: webhook.test }
+        created_at: { type: string, format: date-time }
+        team_id: { type: string, format: uuid }
+        data:
+          type: object
+          required: [webhook_id]
+          properties:
+            webhook_id: { type: string, format: uuid }

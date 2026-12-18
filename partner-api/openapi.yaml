@@ -1570,7 +1570,7 @@ components:
         status: { $ref: '#/components/schemas/PostStatus' }
         scheduled_at: { type: [string, 'null'], format: date-time }
         published_at: { type: [string, 'null'], format: date-time, description: Nur bei `published`. }
-        linkedin_url: { type: [string, 'null'], format: uri, description: 'Nur bei `published` und nur eine https-Adresse auf linkedin.com.' }
+        linkedin_url: { type: [string, 'null'], format: uri, pattern: '^https://www\.linkedin\.com/', description: 'Nur bei `published` und nur eine Adresse, die mit https://www.linkedin.com/ beginnt; sonst null.' }
         ai_generated: { type: boolean }
         external_ref: { type: [string, 'null'] }
         media:
@@ -1923,7 +1923,7 @@ components:
           properties:
             post_id: { type: string, format: uuid }
             brand_id: { type: [string, 'null'], format: uuid }
-            linkedin_url: { type: [string, 'null'] }
+            linkedin_url: { type: [string, 'null'], format: uri, pattern: '^https://www\.linkedin\.com/', description: 'Wie bei GET /posts: nur eine Adresse, die mit https://www.linkedin.com/ beginnt; sonst null.' }
             external_ref: { type: [string, 'null'] }
             published_at: { type: [string, 'null'], format: date-time }
 

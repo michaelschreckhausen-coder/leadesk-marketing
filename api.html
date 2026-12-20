@@ -176,10 +176,10 @@ Content-Type: application/json</code></pre>
 <p><strong>Fehler</strong> haben immer dieselbe Form:</p>
 <pre class="api-code" tabindex="0"><code>{ "error": { "code": "schedule_too_soon", "message": "Der Termin muss mindestens 10 Minuten in der Zukunft liegen.", "details": { "field": "scheduled_at" } } }</code></pre>
 <p><code>message</code> ist deutsch und für Menschen gedacht. Programme werten <code>code</code> aus (siehe Fehlercodes).</p>
-<p><strong>Versionierung:</strong> innerhalb von v2 kommen nur neue Felder und Endpunkte hinzu. Partner müssen unbekannte Felder ignorieren. Änderungen, die bestehende Integrationen brechen, erscheinen als v3 mit mindestens 6 Monaten Übergang.</p>
+<p><strong>Versionierung:</strong> Neue Funktionen kommen in v2 dazu, ohne bestehende Integrationen zu brechen. Partner müssen unbekannte Felder ignorieren. Sollte eine Änderung je unvermeidlich brechen, erscheint sie unter einer neuen Versionsadresse; v2 läuft dann mindestens 6 Monate parallel weiter.</p>
 </section>
 <section class="api-sec" id="schnellstart"><h2>Schnellstart</h2>
-<p>Die vollständige maschinenlesbare Beschreibung steht als OpenAPI 3.1 unter <a href="/api/openapi.yaml">https://www.leadesk.de/api/openapi.yaml</a>.</p>
+<p>Die vollständige maschinenlesbare Beschreibung steht als OpenAPI-3.1-Dokument (Beschreibungsformat; die API-Version ist v2) unter <a href="/api/openapi.yaml">https://www.leadesk.de/api/openapi.yaml</a>.</p>
 <p>Die Beispiele erwarten den Schlüssel in der Umgebungsvariable <code>LEADESK_KEY</code>. Der Schlüssel gehört nie in Quelltext oder Protokolle.</p>
 <p><strong>Zugang prüfen:</strong></p>
 <pre class="api-code" tabindex="0"><code>curl https://api.leadesk.de/v2/me \
